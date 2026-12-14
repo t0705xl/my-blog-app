@@ -1,0 +1,13 @@
+.notfound-page {
+  padding-top: 48px;
+  padding-bottom: 48px;
+}
+
+.notfound-card {
+  max-width: 640px;
+  margin: 0 auto;
+  border-radius: 20px !important;
+  background: var(--bg-surface) !important;
+  border: 1px solid var(--border-subtle) !important;
+  box-shadow: var(--shadow-sm);
+}

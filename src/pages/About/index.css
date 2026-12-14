@@ -1,0 +1,120 @@
+.about-page {
+  padding-top: 24px;
+}
+
+.profile-sidebar-card,
+.about-main-card {
+  border-radius: 18px !important;
+  background: var(--bg-surface) !important;
+  border: 1px solid var(--border-subtle) !important;
+  box-shadow: var(--shadow-sm);
+}
+
+.profile-avatar-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.profile-avatar-img {
+  border: 3px solid var(--accent-soft);
+  box-shadow: 0 6px 18px var(--accent-shadow);
+}
+
+.profile-intro-text {
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: var(--text-secondary) !important;
+  margin-bottom: 16px !important;
+}
+
+.profile-stats-mini {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  text-align: center;
+  gap: 8px;
+}
+
+.profile-meta-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.profile-meta-item,
+.profile-meta-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13.5px;
+  color: var(--text-secondary);
+  text-decoration: none;
+  padding: 6px 10px;
+  border-radius: 8px;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.profile-meta-link:hover {
+  background: var(--bg-hover);
+  color: var(--accent-primary);
+}
+
+.profile-details-paragraph {
+  font-size: 14.5px;
+  line-height: 1.85;
+  color: var(--text-secondary) !important;
+  background: var(--bg-subtle);
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+}
+
+.avatar-picker-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.avatar-preset-list {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.avatar-preset-btn {
+  padding: 2px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  background: transparent;
+  cursor: pointer;
+  transition: transform 0.18s ease, border-color 0.18s ease;
+}
+
+.avatar-preset-btn:hover {
+  transform: scale(1.08);
+}
+
+.avatar-preset-btn.is-selected {
+  border-color: var(--accent-primary);
+}
+
+.about-posts-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.about-table-link {
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.about-table-link:hover {
+  color: var(--accent-primary);
+}

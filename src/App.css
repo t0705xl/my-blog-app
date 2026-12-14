@@ -1,0 +1,159 @@
+/* =====================================================================
+ * 拾光博客全局设计令牌（浅色 / 暗色双主题 CSS 变量 + 响应式布局 + 动效）
+ * ===================================================================== */
+
+:root {
+  --header-height: 64px;
+  --max-width: 1180px;
+  --font-mono: 'JetBrains Mono', 'Fira Code', 'SFMono-Regular', Consolas,
+    'Liberation Mono', Menlo, monospace;
+
+  /* 浅色主题调色板（清透青墨 + 暖纸白） */
+  --bg-page: #f5f7fa;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f8fafc;
+  --bg-preview: #fcfdfe;
+  --bg-hover: rgba(15, 23, 42, 0.045);
+  --bg-header: rgba(255, 255, 255, 0.84);
+  --bg-code-inline: rgba(15, 118, 110, 0.09);
+  --bg-code-block: #0f172a;
+  --bg-code-header: #1e293b;
+  --text-code: #e2e8f0;
+
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+
+  --accent-primary: #0f766e;
+  --accent-secondary: #14b8a6;
+  --accent-soft: rgba(15, 118, 110, 0.1);
+  --accent-border: rgba(15, 118, 110, 0.35);
+  --accent-glow: rgba(20, 184, 166, 0.18);
+  --accent-shadow: rgba(15, 118, 110, 0.18);
+
+  --hero-bg: linear-gradient(135deg, #ffffff 0%, #f0fdfa 100%);
+
+  --border-subtle: rgba(15, 23, 42, 0.08);
+  --border-strong: rgba(15, 23, 42, 0.16);
+
+  --shadow-sm: 0 2px 10px rgba(15, 23, 42, 0.04);
+  --shadow-card: 0 8px 28px rgba(15, 23, 42, 0.06);
+  --shadow-hover: 0 12px 30px rgba(15, 118, 110, 0.11);
+}
+
+:root[data-theme='dark'] {
+  /* 暗色主题调色板（深海石板 + 柔亮青碧） */
+  --bg-page: #0b1120;
+  --bg-surface: #111827;
+  --bg-subtle: #182234;
+  --bg-preview: #0f172a;
+  --bg-hover: rgba(148, 163, 184, 0.1);
+  --bg-header: rgba(11, 17, 32, 0.84);
+  --bg-code-inline: rgba(45, 212, 191, 0.14);
+  --bg-code-block: #090f1d;
+  --bg-code-header: #131e33;
+  --text-code: #e2e8f0;
+
+  --text-primary: #f1f5f9;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+
+  --accent-primary: #2dd4bf;
+  --accent-secondary: #14b8a6;
+  --accent-soft: rgba(45, 212, 191, 0.14);
+  --accent-border: rgba(45, 212, 191, 0.42);
+  --accent-glow: rgba(45, 212, 191, 0.15);
+  --accent-shadow: rgba(20, 184, 166, 0.25);
+
+  --hero-bg: linear-gradient(135deg, #111827 0%, #0f252c 100%);
+
+  --border-subtle: rgba(148, 163, 184, 0.14);
+  --border-strong: rgba(148, 163, 184, 0.26);
+
+  --shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.25);
+  --shadow-card: 0 10px 30px rgba(0, 0, 0, 0.36);
+  --shadow-hover: 0 14px 32px rgba(0, 0, 0, 0.45);
+}
+
+/* 主应用壳体 */
+.app-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-main {
+  flex: 1;
+  width: 100%;
+}
+
+.page-container {
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: 20px 24px 32px;
+}
+
+/* 路由页面切换过渡动画 */
+.route-transition {
+  animation: pageFadeSlideUp 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes pageFadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* 卡片列表交错入场动效 */
+.stagger-item {
+  animation: cardStaggerIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--stagger-index, 0) * 55ms);
+}
+
+@keyframes cardStaggerIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* 全文搜索命中高亮 */
+.search-highlight {
+  background: rgba(245, 158, 11, 0.28);
+  color: inherit;
+  padding: 0 3px;
+  border-radius: 4px;
+  font-weight: 600;
+}
+
+:root[data-theme='dark'] .search-highlight {
+  background: rgba(251, 191, 36, 0.3);
+  color: #fef3c7;
+}
+
+/* 响应式容器内边距 */
+@media (max-width: 768px) {
+  .page-container {
+    padding: 16px 14px 28px;
+  }
+}
+
+/* 无障碍：尊重系统减少动态效果设置 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
