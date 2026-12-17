@@ -15,9 +15,13 @@ body {
   padding: 0;
   min-height: 100vh;
   background-color: var(--bg-page);
+  background-image:
+    radial-gradient(circle at 12% 8%, var(--accent-glow) 0%, transparent 34%),
+    radial-gradient(circle at 88% 16%, var(--seal-soft) 0%, transparent 30%);
+  background-attachment: fixed;
   color: var(--text-primary);
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC',
-    'Hiragino Sans GB', 'Microsoft YaHei', 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Noto Sans CJK SC',
+    'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Segoe UI', Roboto, sans-serif;
   transition: background-color 0.25s ease, color 0.25s ease;
 }
 

@@ -40,17 +40,18 @@ import {
 import ArchiveItem from '../../components/ArchiveItem';
 import { useBlog } from '../../context/BlogContext';
 import { useTheme } from '../../context/ThemeContext';
+import { parseDateTime } from '../../utils/highlight';
 import './index.css';
 
 const { Title, Text } = Typography;
 
 const CHART_COLORS = [
-  '#0D9488',
+  '#0F6B63',
+  '#D97706',
+  '#C2593F',
   '#3B82F6',
-  '#F59E0B',
-  '#8B5CF6',
-  '#EC4899',
-  '#10B981',
+  '#7C3AED',
+  '#059669',
 ];
 
 export default function Archive() {
@@ -88,7 +89,7 @@ export default function Archive() {
           selectedCategory === 'ALL' || p.category === selectedCategory;
         return yearMatch && catMatch;
       })
-      .sort((a, b) => new Date(b.date) - new Date(a.date));
+      .sort((a, b) => parseDateTime(b.date) - parseDateTime(a.date));
   }, [posts, selectedYear, selectedCategory]);
 
   // 按 年 -> 月 嵌套分组

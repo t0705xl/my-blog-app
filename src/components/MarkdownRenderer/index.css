@@ -19,8 +19,14 @@
 .markdown-body h4 {
   color: var(--text-primary);
   font-weight: 700;
-  line-height: 1.4;
+  line-height: 1.42;
   scroll-margin-top: calc(var(--header-height) + 20px);
+}
+
+.markdown-body h1,
+.markdown-body h2 {
+  font-family: var(--font-serif);
+  letter-spacing: 0.015em;
 }
 
 .markdown-body h1 {
@@ -136,12 +142,17 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: var(--text-muted);
+  color: #94a3b8;
 }
 
 .md-code-copy-btn {
   font-size: 12px !important;
-  color: var(--text-secondary) !important;
+  color: #cbd5e1 !important;
+}
+
+.md-code-copy-btn:hover {
+  color: #ffffff !important;
+  background: rgba(255, 255, 255, 0.08) !important;
 }
 
 .md-code-pre {

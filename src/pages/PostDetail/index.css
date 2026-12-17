@@ -43,8 +43,11 @@
 
 .detail-title {
   margin: 0 0 16px !important;
-  font-size: 28px !important;
-  line-height: 1.38 !important;
+  font-family: var(--font-serif) !important;
+  font-size: 30px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.02em;
+  line-height: 1.4 !important;
   color: var(--text-primary) !important;
 }
 
@@ -63,10 +66,11 @@
 
 .detail-summary-box {
   margin-top: 20px;
-  padding: 14px 18px;
-  border-radius: 12px;
+  padding: 15px 20px;
+  border-radius: 0 12px 12px 0;
   background: var(--bg-subtle);
   border: 1px solid var(--border-subtle);
+  border-left: 3.5px solid var(--accent-primary);
 }
 
 .detail-summary-label {

@@ -56,6 +56,7 @@ export default function About() {
   const { currentUser, isAdmin, updateProfile, canManagePost, resetUsers } = useAuth();
   const { posts, deletePost, syncAuthorName, resetPosts } = useBlog();
 
+  const [activeTab, setActiveTab] = useState('profile');
   const [editing, setEditing] = useState(false);
   const [form] = Form.useForm();
   const watchedAvatar = Form.useWatch('avatar', form);
@@ -232,7 +233,14 @@ export default function About() {
                 type={editing ? 'default' : 'primary'}
                 block
                 icon={<EditOutlined />}
-                onClick={() => setEditing((v) => !v)}
+                onClick={() => {
+                  if (!editing) {
+                    setActiveTab('profile');
+                    setEditing(true);
+                  } else {
+                    setEditing(false);
+                  }
+                }}
               >
                 {editing ? '取消编辑' : '编辑个人资料'}
               </Button>
@@ -294,7 +302,8 @@ export default function About() {
         <Col xs={24} lg={16}>
           <Card className="about-main-card" variant="borderless">
             <Tabs
-              defaultActiveKey="profile"
+              activeKey={activeTab}
+              onChange={setActiveTab}
               size="large"
               items={[
                 {

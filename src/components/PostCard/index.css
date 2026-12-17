@@ -1,4 +1,6 @@
 .post-card {
+  position: relative;
+  overflow: hidden;
   border-radius: 16px !important;
   background: var(--bg-surface) !important;
   border: 1px solid var(--border-subtle) !important;
@@ -8,10 +10,29 @@
     border-color 0.25s ease !important;
 }
 
+.post-card::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 18px;
+  bottom: 18px;
+  width: 3px;
+  border-radius: 0 4px 4px 0;
+  background: linear-gradient(180deg, var(--accent-primary), var(--seal-accent));
+  opacity: 0;
+  transform: scaleY(0.4);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
 .post-card:hover {
   transform: translateY(-3px);
   border-color: var(--accent-border) !important;
   box-shadow: var(--shadow-hover) !important;
+}
+
+.post-card:hover::before {
+  opacity: 1;
+  transform: scaleY(1);
 }
 
 .post-card-top {
@@ -38,9 +59,11 @@
 
 .post-card-title {
   margin: 0 0 10px;
-  font-size: 19px;
+  font-family: var(--font-serif);
+  font-size: 20px;
   font-weight: 700;
-  line-height: 1.42;
+  letter-spacing: 0.015em;
+  line-height: 1.44;
   color: var(--text-primary);
   transition: color 0.2s ease;
 }

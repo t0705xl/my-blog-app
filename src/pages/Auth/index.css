@@ -30,8 +30,10 @@
 .auth-hero-title {
   margin-top: 0 !important;
   margin-bottom: 14px !important;
-  font-size: 30px !important;
-  line-height: 1.35 !important;
+  font-family: var(--font-serif) !important;
+  font-size: 31px !important;
+  letter-spacing: 0.02em;
+  line-height: 1.38 !important;
   color: var(--text-primary) !important;
 }
 

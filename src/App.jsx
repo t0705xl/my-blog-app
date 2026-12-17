@@ -110,17 +110,17 @@ function ThemedApp() {
       theme={{
         algorithm: isDark ? theme.darkAlgorithm : theme.defaultAlgorithm,
         token: {
-          colorPrimary: isDark ? '#0D9488' : '#0F766E',
+          colorPrimary: isDark ? '#2DD4BF' : '#0F6B63',
           colorInfo: isDark ? '#38BDF8' : '#0284C7',
           borderRadius: 10,
-          colorBgBase: isDark ? '#0B1120' : '#FFFFFF',
-          colorBgContainer: isDark ? '#111827' : '#FFFFFF',
+          colorBgBase: isDark ? '#0C1016' : '#FFFDF9',
+          colorBgContainer: isDark ? '#131A23' : '#FFFDF9',
           fontFamily:
-            "'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif",
+            "'Inter', -apple-system, BlinkMacSystemFont, 'Noto Sans CJK SC', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif",
         },
       }}
     >
-      <AntdApp>
+      <AntdApp message={{ top: 76 }}>
         <AuthProvider>
           <BlogProvider>
             <HashRouter>

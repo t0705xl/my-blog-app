@@ -26,7 +26,7 @@ import {
 import PostCard from '../../components/PostCard';
 import { useAuth } from '../../context/AuthContext';
 import { useBlog } from '../../context/BlogContext';
-import { stripMarkdown } from '../../utils/highlight';
+import { parseDateTime, stripMarkdown } from '../../utils/highlight';
 import { readStorage, STORAGE_KEYS, writeStorage } from '../../utils/storage';
 import './index.css';
 
@@ -133,10 +133,10 @@ export default function Home() {
     });
 
     return [...matched].sort((a, b) => {
-      if (sortBy === 'oldest') return new Date(a.date) - new Date(b.date);
+      if (sortBy === 'oldest') return parseDateTime(a.date) - parseDateTime(b.date);
       if (sortBy === 'views') return (b.views || 0) - (a.views || 0);
       if (sortBy === 'likes') return (b.likes || 0) - (a.likes || 0);
-      return new Date(b.date) - new Date(a.date);
+      return parseDateTime(b.date) - parseDateTime(a.date);
     });
   }, [posts, searchInput, selectedCategory, selectedTags, sortBy]);
 
@@ -172,7 +172,8 @@ export default function Home() {
       <section className="home-hero">
         <div className="home-hero-content">
           <div className="home-hero-eyebrow">
-            <span>REACT 19 · ANT DESIGN 6 · MARKDOWN</span>
+            <span className="eyebrow-dot" aria-hidden="true" />
+            <span>拾光卷首 · ISSUE 2026 · REACT 19 × MARKDOWN</span>
           </div>
           <Title level={1} className="home-hero-title">
             {isAuthenticated

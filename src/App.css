@@ -3,58 +3,64 @@
  * ===================================================================== */
 
 :root {
-  --header-height: 64px;
+  --header-height: 66px;
   --max-width: 1180px;
-  --font-mono: 'JetBrains Mono', 'Fira Code', 'SFMono-Regular', Consolas,
-    'Liberation Mono', Menlo, monospace;
+  --font-serif: 'Noto Serif SC', 'Noto Serif CJK SC', 'Source Han Serif SC',
+    'Songti SC', 'STSong', Georgia, serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', 'Noto Sans Mono CJK SC',
+    'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
 
-  /* 浅色主题调色板（清透青墨 + 暖纸白） */
-  --bg-page: #f5f7fa;
-  --bg-surface: #ffffff;
-  --bg-subtle: #f8fafc;
-  --bg-preview: #fcfdfe;
-  --bg-hover: rgba(15, 23, 42, 0.045);
-  --bg-header: rgba(255, 255, 255, 0.84);
-  --bg-code-inline: rgba(15, 118, 110, 0.09);
-  --bg-code-block: #0f172a;
-  --bg-code-header: #1e293b;
-  --text-code: #e2e8f0;
+  /* 浅色主题调色板（宣纸松烟 × 东方刊物美学） */
+  --bg-page: #f5f1e8;
+  --bg-surface: #fffdf9;
+  --bg-subtle: #f3eee4;
+  --bg-preview: #fcfaf4;
+  --bg-hover: rgba(28, 25, 23, 0.045);
+  --bg-header: rgba(255, 253, 249, 0.86);
+  --bg-code-inline: rgba(15, 107, 99, 0.09);
+  --bg-code-block: #141b24;
+  --bg-code-header: #1d2733;
+  --text-code: #e7edf3;
 
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
+  --text-primary: #1c1917;
+  --text-secondary: #44403c;
+  --text-muted: #78716c;
 
-  --accent-primary: #0f766e;
-  --accent-secondary: #14b8a6;
-  --accent-soft: rgba(15, 118, 110, 0.1);
-  --accent-border: rgba(15, 118, 110, 0.35);
-  --accent-glow: rgba(20, 184, 166, 0.18);
-  --accent-shadow: rgba(15, 118, 110, 0.18);
+  --accent-primary: #0f6b63;
+  --accent-secondary: #158f84;
+  --accent-soft: rgba(15, 107, 99, 0.1);
+  --accent-border: rgba(15, 107, 99, 0.36);
+  --accent-glow: rgba(15, 107, 99, 0.14);
+  --accent-shadow: rgba(15, 107, 99, 0.2);
 
-  --hero-bg: linear-gradient(135deg, #ffffff 0%, #f0fdfa 100%);
+  /* 朱砂琥珀印章点缀色 */
+  --seal-accent: #c2593f;
+  --seal-soft: rgba(194, 89, 63, 0.11);
 
-  --border-subtle: rgba(15, 23, 42, 0.08);
-  --border-strong: rgba(15, 23, 42, 0.16);
+  --hero-bg: linear-gradient(135deg, #fffdf9 0%, #f8f4ea 58%, #eef6f4 100%);
 
-  --shadow-sm: 0 2px 10px rgba(15, 23, 42, 0.04);
-  --shadow-card: 0 8px 28px rgba(15, 23, 42, 0.06);
-  --shadow-hover: 0 12px 30px rgba(15, 118, 110, 0.11);
+  --border-subtle: rgba(41, 37, 36, 0.09);
+  --border-strong: rgba(41, 37, 36, 0.18);
+
+  --shadow-sm: 0 2px 10px rgba(28, 25, 23, 0.045);
+  --shadow-card: 0 10px 30px rgba(28, 25, 23, 0.07);
+  --shadow-hover: 0 14px 32px rgba(15, 107, 99, 0.11);
 }
 
 :root[data-theme='dark'] {
-  /* 暗色主题调色板（深海石板 + 柔亮青碧） */
-  --bg-page: #0b1120;
-  --bg-surface: #111827;
-  --bg-subtle: #182234;
-  --bg-preview: #0f172a;
-  --bg-hover: rgba(148, 163, 184, 0.1);
-  --bg-header: rgba(11, 17, 32, 0.84);
+  /* 暗色主题调色板（砚台星辉 × 柔亮青碧） */
+  --bg-page: #0c1016;
+  --bg-surface: #131a23;
+  --bg-subtle: #192330;
+  --bg-preview: #101720;
+  --bg-hover: rgba(203, 213, 225, 0.08);
+  --bg-header: rgba(12, 16, 22, 0.86);
   --bg-code-inline: rgba(45, 212, 191, 0.14);
-  --bg-code-block: #090f1d;
-  --bg-code-header: #131e33;
+  --bg-code-block: #090d13;
+  --bg-code-header: #121a25;
   --text-code: #e2e8f0;
 
-  --text-primary: #f1f5f9;
+  --text-primary: #f3f1ec;
   --text-secondary: #cbd5e1;
   --text-muted: #94a3b8;
 
@@ -62,17 +68,20 @@
   --accent-secondary: #14b8a6;
   --accent-soft: rgba(45, 212, 191, 0.14);
   --accent-border: rgba(45, 212, 191, 0.42);
-  --accent-glow: rgba(45, 212, 191, 0.15);
+  --accent-glow: rgba(45, 212, 191, 0.16);
   --accent-shadow: rgba(20, 184, 166, 0.25);
 
-  --hero-bg: linear-gradient(135deg, #111827 0%, #0f252c 100%);
+  --seal-accent: #f59e0b;
+  --seal-soft: rgba(245, 158, 11, 0.16);
+
+  --hero-bg: linear-gradient(135deg, #131a23 0%, #14222b 60%, #1a2128 100%);
 
   --border-subtle: rgba(148, 163, 184, 0.14);
   --border-strong: rgba(148, 163, 184, 0.26);
 
-  --shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.25);
-  --shadow-card: 0 10px 30px rgba(0, 0, 0, 0.36);
-  --shadow-hover: 0 14px 32px rgba(0, 0, 0, 0.45);
+  --shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.28);
+  --shadow-card: 0 12px 32px rgba(0, 0, 0, 0.4);
+  --shadow-hover: 0 16px 36px rgba(0, 0, 0, 0.48);
 }
 
 /* 主应用壳体 */

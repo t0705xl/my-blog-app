@@ -13,6 +13,7 @@ export function stripMarkdown(markdown = '') {
     .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
     .replace(/^#{1,6}\s+/gm, '')
     .replace(/^>\s?/gm, '')
+    .replace(/\|/g, ' ')
     .replace(/[*_~>-]{1,3}/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
@@ -127,6 +128,16 @@ export function extractHeadings(markdown = '') {
     }
   }
   return headings;
+}
+
+/**
+ * 安全解析 YYYY-MM-DD HH:mm:ss 格式日期字符串为时间戳，兼容 Safari 等浏览器
+ */
+export function parseDateTime(dateStr) {
+  if (!dateStr) return 0;
+  const normalized = String(dateStr).trim().replace(' ', 'T');
+  const ts = Date.parse(normalized);
+  return Number.isNaN(ts) ? 0 : ts;
 }
 
 /**

@@ -33,7 +33,7 @@ import {
 import MarkdownRenderer from '../../components/MarkdownRenderer';
 import { useAuth } from '../../context/AuthContext';
 import { useBlog } from '../../context/BlogContext';
-import { estimateReadingTime, extractHeadings } from '../../utils/highlight';
+import { estimateReadingTime, extractHeadings, parseDateTime } from '../../utils/highlight';
 import './index.css';
 
 const { Title, Text } = Typography;
@@ -80,7 +80,9 @@ export default function PostDetail() {
 
   const { prevPost, nextPost } = useMemo(() => {
     if (!post) return { prevPost: null, nextPost: null };
-    const sorted = [...posts].sort((a, b) => new Date(b.date) - new Date(a.date));
+    const sorted = [...posts].sort(
+      (a, b) => parseDateTime(b.date) - parseDateTime(a.date)
+    );
     const idx = sorted.findIndex((item) => String(item.id) === String(post.id));
     return {
       prevPost: idx > 0 ? sorted[idx - 1] : null,
