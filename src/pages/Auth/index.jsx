@@ -1,33 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import {
-  Alert,
-  Button,
-  Card,
-  Divider,
-  Form,
-  Input,
-  Progress,
-  Space,
-  Tabs,
-  Tag,
-  Typography,
-  App as AntdApp,
-} from 'antd';
-import {
-  CrownOutlined,
-  LockOutlined,
-  MailOutlined,
-  SafetyCertificateOutlined,
-  SmileOutlined,
-  UserAddOutlined,
-  UserOutlined,
-} from '@ant-design/icons';
+import { Alert, Button, Divider, Form, Input, Progress, Tabs, Typography, App as AntdApp } from 'antd';
+import { LockOutlined, MailOutlined, SmileOutlined, UserAddOutlined, UserOutlined } from '@ant-design/icons';
+import { SealMark } from '../../components/Header';
 import { useAuth } from '../../context/AuthContext';
-import './index.css';
 import PageHero from '../../components/PageHero';
+import './index.css';
 
-const { Title, Paragraph, Text } = Typography;
+const { Text } = Typography;
 
 /**
  * 评估密码强度（用于注册时的即时安全提示）
@@ -114,83 +94,25 @@ export default function Auth() {
   const pwdStrength = evaluatePasswordStrength(passwordWatch);
 
   return (
-    <>
-      <PageHero size="full"><h1 className="page-hero-title on-photo">登录</h1></PageHero>
-      <div className="page-sheet">
-    <div className="page-container auth-page">
-      <div className="auth-grid">
-        {/* 左侧信息展示卡片 */}
-        <section className="auth-showcase">
-          <div className="auth-badge">
-            <SafetyCertificateOutlined />
-            <span>Context API 状态管理 · localStorage 持久化</span>
+    <PageHero size="full" className="auth-hero">
+      <div className="auth-panel frost-glass">
+        <div className="auth-brand">
+          <SealMark />
+          <div>
+            <div className="auth-brand-name">拾光博客</div>
+            <div className="auth-brand-line">写代码，也写武汉。登录后就能写文章、看归档。</div>
           </div>
-          <Title level={2} className="auth-hero-title">
-            记录思考，沉淀每一段技术与生活的拾光
-          </Title>
-          <Paragraph className="auth-hero-desc">
-            登录后即可解锁完整创作与管理体验：使用 Markdown 分栏编辑器发布带格式文章、浏览按时间归档的数据统计看板，并在个人中心维护你的技术名片。
-          </Paragraph>
+        </div>
 
-          <div className="auth-demo-box">
-            <div className="auth-demo-header">
-              <span>快速体验预设演示账号（支持角色权限区分）</span>
-            </div>
-            <div className="auth-demo-cards">
-              <div className="demo-account-item">
-                <div>
-                  <Space size={6}>
-                    <Text strong>admin</Text>
-                    <Tag color="gold" icon={<CrownOutlined />}>
-                      管理员
-                    </Tag>
-                  </Space>
-                  <div className="demo-account-desc">
-                    密码：<code>admin123</code> · 可发布、编辑并删除全站所有文章
-                  </div>
-                </div>
-                <Button
-                  size="small"
-                  type="primary"
-                  ghost
-                  onClick={() => fillDemoAccount('admin', 'admin123')}
-                >
-                  一键填入
-                </Button>
-              </div>
-
-              <div className="demo-account-item">
-                <div>
-                  <Space size={6}>
-                    <Text strong>pigStar</Text>
-                    <Tag color="cyan">普通作者</Tag>
-                  </Space>
-                  <div className="demo-account-desc">
-                    密码：<code>123456</code> · 可发布文章，仅可编辑/删除自己的文章
-                  </div>
-                </div>
-                <Button
-                  size="small"
-                  onClick={() => fillDemoAccount('pigStar', '123456')}
-                >
-                  一键填入
-                </Button>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* 右侧登录/注册表单卡片 */}
-        <Card className="auth-form-card" variant="borderless">
-          {interceptedName && (
-            <Alert
-              type="info"
-              showIcon
-              style={{ marginBottom: 20 }}
-              title={`访问「${interceptedName}」需要先登录`}
-              description="登录成功后将自动重定向返回你刚才访问的页面。"
-            />
-          )}
+        {interceptedName && (
+          <Alert
+            type="info"
+            showIcon
+            style={{ marginBottom: 16 }}
+            title={`访问「${interceptedName}」需要先登录`}
+            description="登录成功后将自动重定向返回你刚才访问的页面。"
+          />
+        )}
 
           <Tabs
             activeKey={activeTab}
@@ -377,10 +299,30 @@ export default function Auth() {
               },
             ]}
           />
-        </Card>
+
+        {/* 演示账号：两行列表 */}
+        <div className="auth-demo">
+          <div className="auth-demo-title">演示账号</div>
+          <div className="demo-account-item">
+            <span className="demo-account-name">admin</span>
+            <span className="demo-account-meta">
+              <code>admin123</code> · 管理员，可管理全站文章
+            </span>
+            <Button size="small" type="link" onClick={() => fillDemoAccount('admin', 'admin123')}>
+              一键填入
+            </Button>
+          </div>
+          <div className="demo-account-item">
+            <span className="demo-account-name">pigStar</span>
+            <span className="demo-account-meta">
+              <code>123456</code> · 作者，只能改自己的文章
+            </span>
+            <Button size="small" type="link" onClick={() => fillDemoAccount('pigStar', '123456')}>
+              一键填入
+            </Button>
+          </div>
+        </div>
       </div>
-    </div>
-      </div>
-    </>
+    </PageHero>
   );
 }
