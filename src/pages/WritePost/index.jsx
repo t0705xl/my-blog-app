@@ -29,6 +29,7 @@ import { useBlog } from '../../context/BlogContext';
 import { stripMarkdown } from '../../utils/highlight';
 import { readStorage, removeStorage, STORAGE_KEYS, writeStorage } from '../../utils/storage';
 import './index.css';
+import PageHero from '../../components/PageHero';
 
 const { Title, Text } = Typography;
 
@@ -183,6 +184,9 @@ export default function WritePost() {
   ).map((tag) => ({ value: tag, label: tag }));
 
   return (
+    <>
+      <PageHero size="short"><h1 className="page-hero-title on-photo">写一篇</h1></PageHero>
+      <div className="page-sheet">
     <div className="page-container write-post-page">
       <div className="write-header-bar">
         <div>
@@ -376,5 +380,7 @@ export default function WritePost() {
         </Form>
       </Card>
     </div>
+      </div>
+    </>
   );
 }

@@ -1,20 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import {
-  Avatar,
-  Button,
-  Divider,
-  Drawer,
-  Dropdown,
-  Space,
-  Tag,
-  Tooltip,
-  App as AntdApp,
-} from 'antd';
+import { Avatar, Button, Divider, Drawer, Dropdown, Tooltip, App as AntdApp } from 'antd';
 import {
   BookOutlined,
   CloudDownloadOutlined,
-  CrownOutlined,
   EditOutlined,
   HomeOutlined,
   LockOutlined,
@@ -25,9 +14,11 @@ import {
   SunOutlined,
   UserOutlined,
 } from '@ant-design/icons';
+import LiquidGlass from '../LiquidGlass';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { FALLBACK_AVATAR } from '../../utils/avatar';
+import { SEAL_PATH, SEAL_VIEWBOX } from './sealPath';
 import './index.css';
 
 const NAV_ITEMS = [
@@ -37,6 +28,18 @@ const NAV_ITEMS = [
   { key: '/about', label: '我的', icon: <UserOutlined />, protected: true },
 ];
 
+// 胶囊下沿（距顶 12px + 高 46px）再留 4px：内容面板升到这里时，导航切换为「浮在内容上」的样式
+const CAPSULE_BOTTOM = 62;
+
+export function SealMark({ className = '' }) {
+  return (
+    <svg className={`site-brand-mark ${className}`.trim()} viewBox={SEAL_VIEWBOX} aria-hidden="true">
+      <rect width="128" height="128" rx="30" className="seal-bg" />
+      <path d={SEAL_PATH} className="seal-fg" />
+    </svg>
+  );
+}
+
 export default function Header() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -45,6 +48,9 @@ export default function Header() {
   const { isDark, toggleTheme } = useTheme();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [installPrompt, setInstallPrompt] = useState(null);
+  const [scrolled, setScrolled] = useState(false);
+  const [lens, setLens] = useState({ x: 0, w: 0 });
+  const trackRef = useRef(null);
 
   // 监听 PWA 安装事件（支持一键安装到桌面）
   useEffect(() => {
@@ -64,6 +70,52 @@ export default function Header() {
     };
   }, [message]);
 
+  // 照片区在顶部时胶囊用白字；内容面板升到胶囊下方后切换为深字 + 更实的玻璃
+  useEffect(() => {
+    const update = () => {
+      const edge = document.querySelector('.page-sheet') || document.querySelector('.page-hero');
+      if (!edge) {
+        setScrolled(window.scrollY > 0);
+        return;
+      }
+      const rect = edge.getBoundingClientRect();
+      const top = edge.classList.contains('page-sheet') ? rect.top : rect.bottom;
+      setScrolled(top < CAPSULE_BOTTOM);
+    };
+    update();
+    const raf = requestAnimationFrame(update);
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+    };
+  }, [location.pathname]);
+
+  const isRouteActive = useCallback(
+    (key) => {
+      if (key === '/') return location.pathname === '/' || location.pathname.startsWith('/post/');
+      if (key === '/write') {
+        return location.pathname === '/write' || location.pathname.startsWith('/edit/');
+      }
+      return location.pathname === key;
+    },
+    [location.pathname]
+  );
+
+  // 当前导航项下方的「透镜」：量出激活项的位置，用 transform 平滑滑过去
+  useLayoutEffect(() => {
+    const measure = () => {
+      const active = trackRef.current?.querySelector('.site-nav-link.is-active');
+      setLens(active ? { x: active.offsetLeft, w: active.offsetWidth } : { x: 0, w: 0 });
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    document.fonts?.ready?.then(measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [location.pathname, isAuthenticated]);
+
   const handleInstallPwa = async () => {
     if (!installPrompt) return;
     installPrompt.prompt();
@@ -80,24 +132,16 @@ export default function Header() {
     navigate('/');
   };
 
-  const isRouteActive = (key) => {
-    if (key === '/') return location.pathname === '/' || location.pathname.startsWith('/post/');
-    if (key === '/write') {
-      return location.pathname === '/write' || location.pathname.startsWith('/edit/');
-    }
-    return location.pathname === key;
-  };
+  const displayName = currentUser?.profile?.name || currentUser?.username;
 
   const userMenuItems = [
     {
       key: 'profile-header',
       label: (
         <div className="header-dropdown-info">
-          <div className="header-dropdown-name">
-            {currentUser?.profile?.name || currentUser?.username}
-          </div>
+          <div className="header-dropdown-name">{displayName}</div>
           <div className="header-dropdown-meta">
-            @{currentUser?.username} · {isAdmin ? '管理员权限' : '作者权限'}
+            @{currentUser?.username} · {isAdmin ? '管理员' : '作者'}
           </div>
         </div>
       ),
@@ -107,13 +151,13 @@ export default function Header() {
     {
       key: 'about',
       icon: <UserOutlined />,
-      label: '个人中心与文章管理',
+      label: '个人中心',
       onClick: () => navigate('/about'),
     },
     {
       key: 'write',
       icon: <EditOutlined />,
-      label: '撰写新文章',
+      label: '写文章',
       onClick: () => navigate('/write'),
     },
     { type: 'divider' },
@@ -127,64 +171,64 @@ export default function Header() {
   ];
 
   return (
-    <header className="site-header">
+    <header className={`site-header ${scrolled ? 'is-scrolled' : ''}`}>
       <div className="site-header-inner">
-        {/* 左侧品牌 Logo */}
-        <Link to="/" className="site-brand" aria-label="拾光博客首页">
-          <span className="site-brand-mark" aria-hidden="true">
-            拾
-          </span>
-          <span className="site-brand-text">
+        <LiquidGlass className="header-cap header-cap--brand">
+          <Link to="/" className="site-brand" aria-label="拾光博客首页">
+            <SealMark />
             <span className="site-brand-title">拾光博客</span>
-            <span className="site-brand-sub">SHIGUANG NOTES</span>
-          </span>
-        </Link>
+          </Link>
+        </LiquidGlass>
 
-        {/* 中间桌面导航 */}
-        <nav className="site-nav-desktop" aria-label="主导航">
-          {NAV_ITEMS.map((item) => {
-            const active = isRouteActive(item.key);
-            return (
-              <Link
-                key={item.key}
-                to={item.key}
-                className={`site-nav-link ${active ? 'is-active' : ''}`}
-              >
-                {item.icon}
-                <span>{item.label}</span>
-                {item.protected && !isAuthenticated && (
-                  <Tooltip title="该页面需要登录后访问">
-                    <LockOutlined className="nav-lock-icon" />
-                  </Tooltip>
-                )}
-              </Link>
-            );
-          })}
-        </nav>
+        <LiquidGlass as="nav" className="header-cap header-cap--nav site-nav-desktop" aria-label="主导航">
+          <div className="nav-track" ref={trackRef}>
+            <span
+              className="nav-lens"
+              aria-hidden="true"
+              style={{
+                width: lens.w,
+                transform: `translateX(${lens.x}px)`,
+                opacity: lens.w ? 1 : 0,
+              }}
+            />
+            {NAV_ITEMS.map((item) => {
+              const active = isRouteActive(item.key);
+              return (
+                <Link
+                  key={item.key}
+                  to={item.key}
+                  className={`site-nav-link ${active ? 'is-active' : ''}`}
+                  aria-current={active ? 'page' : undefined}
+                >
+                  <span>{item.label}</span>
+                  {item.protected && !isAuthenticated && (
+                    <Tooltip title="登录后才能访问">
+                      <LockOutlined className="nav-lock-icon" />
+                    </Tooltip>
+                  )}
+                </Link>
+              );
+            })}
+          </div>
+        </LiquidGlass>
 
-        {/* 右侧工具与用户区 */}
-        <div className="site-header-actions">
+        <LiquidGlass className="header-cap header-cap--tools site-header-actions">
           {installPrompt && (
-            <Tooltip title="安装为桌面 PWA 应用，支持离线阅读">
-              <Button
-                type="default"
-                size="small"
-                icon={<CloudDownloadOutlined />}
-                onClick={handleInstallPwa}
-                className="pwa-install-btn"
-              >
-                <span className="hide-on-xs">安装应用</span>
-              </Button>
+            <Tooltip title="安装到桌面，断网也能看">
+              <button type="button" onClick={handleInstallPwa} className="cap-text-btn pwa-install-btn">
+                <CloudDownloadOutlined />
+                <span className="hide-below-lg">安装应用</span>
+              </button>
             </Tooltip>
           )}
 
-          <Tooltip title={isDark ? '切换至浅色主题' : '切换至暗色主题'}>
+          <Tooltip title={isDark ? '切换到浅色' : '切换到暗色'}>
             <Button
               type="text"
               shape="circle"
               icon={isDark ? <SunOutlined /> : <MoonOutlined />}
               onClick={toggleTheme}
-              className="theme-toggle-btn"
+              className="cap-icon-btn theme-toggle-btn"
               aria-label="切换明暗主题"
             />
           </Tooltip>
@@ -193,49 +237,37 @@ export default function Header() {
             {isAuthenticated ? (
               <Dropdown menu={{ items: userMenuItems }} placement="bottomRight" trigger={['click']}>
                 <button type="button" className="user-pill-btn">
-                  <Avatar
-                    size={30}
-                    src={currentUser?.profile?.avatar || FALLBACK_AVATAR}
-                    icon={<UserOutlined />}
-                  />
-                  <span className="user-pill-name">
-                    {currentUser?.profile?.name || currentUser?.username}
+                  <Avatar size={28} src={currentUser?.profile?.avatar || FALLBACK_AVATAR} icon={<UserOutlined />} />
+                  <span className="user-pill-name hide-below-lg">{displayName}</span>
+                  <span className={`role-mini-tag hide-below-lg ${isAdmin ? 'is-admin' : ''}`}>
+                    {isAdmin ? '管理员' : '作者'}
                   </span>
-                  {isAdmin && (
-                    <Tag color="gold" className="role-mini-tag" icon={<CrownOutlined />}>
-                      管理员
-                    </Tag>
-                  )}
                 </button>
               </Dropdown>
             ) : (
-              <Button
-                type="primary"
-                icon={<LoginOutlined />}
-                onClick={() => navigate('/auth')}
-                className="login-entry-btn"
-              >
-                登录 / 注册
-              </Button>
+              <button type="button" onClick={() => navigate('/auth')} className="cap-text-btn login-entry-btn">
+                <LoginOutlined />
+                <span>登录 / 注册</span>
+              </button>
             )}
           </div>
 
-          {/* 移动端菜单按钮 */}
           <Button
             type="text"
+            shape="circle"
             icon={<MenuOutlined />}
-            className="mobile-menu-trigger"
+            className="cap-icon-btn mobile-menu-trigger"
             onClick={() => setDrawerOpen(true)}
             aria-label="打开导航菜单"
           />
-        </div>
+        </LiquidGlass>
       </div>
 
-      {/* 移动端响应式抽屉导航 */}
+      {/* 移动端抽屉导航（磨砂玻璃面板） */}
       <Drawer
         title={
           <div className="drawer-brand-title">
-            <span className="site-brand-mark small">拾</span>
+            <SealMark className="small" />
             <span>拾光博客</span>
           </div>
         }
@@ -248,20 +280,10 @@ export default function Header() {
         <div className="drawer-content">
           {isAuthenticated ? (
             <div className="drawer-user-card">
-              <Avatar
-                size={44}
-                src={currentUser?.profile?.avatar || FALLBACK_AVATAR}
-                icon={<UserOutlined />}
-              />
+              <Avatar size={44} src={currentUser?.profile?.avatar || FALLBACK_AVATAR} icon={<UserOutlined />} />
               <div className="drawer-user-meta">
-                <div className="drawer-user-name">
-                  {currentUser?.profile?.name || currentUser?.username}
-                </div>
-                <Space size={4}>
-                  <Tag color={isAdmin ? 'gold' : 'cyan'} style={{ marginInlineEnd: 0 }}>
-                    {isAdmin ? '管理员' : '普通作者'}
-                  </Tag>
-                </Space>
+                <div className="drawer-user-name">{displayName}</div>
+                <span className={`role-mini-tag ${isAdmin ? 'is-admin' : ''}`}>{isAdmin ? '管理员' : '普通作者'}</span>
               </div>
             </div>
           ) : (
@@ -275,7 +297,7 @@ export default function Header() {
                 navigate('/auth');
               }}
             >
-              登录 / 注册账号
+              登录 / 注册
             </Button>
           )}
 
@@ -298,9 +320,7 @@ export default function Header() {
                     {item.icon}
                     <span>{item.label}</span>
                   </span>
-                  {item.protected && !isAuthenticated && (
-                    <LockOutlined className="nav-lock-icon" />
-                  )}
+                  {item.protected && !isAuthenticated && <LockOutlined className="nav-lock-icon" />}
                 </button>
               );
             })}
@@ -309,17 +329,13 @@ export default function Header() {
           <Divider style={{ margin: '16px 0' }} />
 
           <div className="drawer-footer-actions">
-            <Button
-              block
-              icon={isDark ? <SunOutlined /> : <MoonOutlined />}
-              onClick={toggleTheme}
-            >
-              {isDark ? '切换为浅色模式' : '切换为暗色模式'}
+            <Button block icon={isDark ? <SunOutlined /> : <MoonOutlined />} onClick={toggleTheme}>
+              {isDark ? '切换到浅色' : '切换到暗色'}
             </Button>
 
             {installPrompt && (
               <Button block icon={<CloudDownloadOutlined />} onClick={handleInstallPwa}>
-                安装 PWA 离线应用
+                安装应用
               </Button>
             )}
 

@@ -25,6 +25,7 @@ import {
 } from '@ant-design/icons';
 import { useAuth } from '../../context/AuthContext';
 import './index.css';
+import PageHero from '../../components/PageHero';
 
 const { Title, Paragraph, Text } = Typography;
 
@@ -113,6 +114,9 @@ export default function Auth() {
   const pwdStrength = evaluatePasswordStrength(passwordWatch);
 
   return (
+    <>
+      <PageHero size="full"><h1 className="page-hero-title on-photo">登录</h1></PageHero>
+      <div className="page-sheet">
     <div className="page-container auth-page">
       <div className="auth-grid">
         {/* 左侧信息展示卡片 */}
@@ -376,5 +380,7 @@ export default function Auth() {
         </Card>
       </div>
     </div>
+      </div>
+    </>
   );
 }

@@ -35,6 +35,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useBlog } from '../../context/BlogContext';
 import { estimateReadingTime, extractHeadings, parseDateTime } from '../../utils/highlight';
 import './index.css';
+import PageHero from '../../components/PageHero';
 
 const { Title, Text } = Typography;
 
@@ -148,6 +149,8 @@ export default function PostDetail() {
         />
       </div>
 
+      <PageHero size="short"></PageHero>
+      <div className="page-sheet">
       <div className="page-container post-detail-page">
         <div className="detail-top-bar">
           <Breadcrumb
@@ -347,6 +350,7 @@ export default function PostDetail() {
             </Col>
           )}
         </Row>
+      </div>
       </div>
     </>
   );

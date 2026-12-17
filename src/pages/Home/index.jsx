@@ -29,6 +29,7 @@ import { useBlog } from '../../context/BlogContext';
 import { parseDateTime, stripMarkdown } from '../../utils/highlight';
 import { readStorage, STORAGE_KEYS, writeStorage } from '../../utils/storage';
 import './index.css';
+import PageHero from '../../components/PageHero';
 
 const { Title, Paragraph, Text } = Typography;
 const PAGE_SIZE = 5;
@@ -167,6 +168,9 @@ export default function Home() {
   }, [posts]);
 
   return (
+    <>
+      <PageHero size="tall"><h1 className="page-hero-title on-photo">拾光博客</h1></PageHero>
+      <div className="page-sheet">
     <div className="page-container home-page">
       {/* 顶部视觉介绍横幅 */}
       <section className="home-hero">
@@ -463,5 +467,7 @@ export default function Home() {
         </Col>
       </Row>
     </div>
+      </div>
+    </>
   );
 }

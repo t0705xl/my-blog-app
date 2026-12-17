@@ -42,6 +42,7 @@ import { useBlog } from '../../context/BlogContext';
 import { useTheme } from '../../context/ThemeContext';
 import { parseDateTime } from '../../utils/highlight';
 import './index.css';
+import PageHero from '../../components/PageHero';
 
 const { Title, Text } = Typography;
 
@@ -173,6 +174,9 @@ export default function Archive() {
   );
 
   return (
+    <>
+      <PageHero size="short"><h1 className="page-hero-title on-photo">归档</h1></PageHero>
+      <div className="page-sheet">
     <div className="page-container archive-page">
       <div className="archive-header">
         <div>
@@ -448,5 +452,7 @@ export default function Archive() {
         )}
       </Card>
     </div>
+      </div>
+    </>
   );
 }

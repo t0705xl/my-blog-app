@@ -2,11 +2,15 @@ import { useNavigate } from 'react-router-dom';
 import { Button, Card, Result, Space } from 'antd';
 import { ArrowLeftOutlined, HomeOutlined } from '@ant-design/icons';
 import './index.css';
+import PageHero from '../../components/PageHero';
 
 export default function NotFound() {
   const navigate = useNavigate();
 
   return (
+    <>
+      <PageHero size="full"><h1 className="page-hero-title on-photo">404</h1></PageHero>
+      <div className="page-sheet">
     <div className="page-container notfound-page">
       <Card className="notfound-card" variant="borderless">
         <Result
@@ -26,5 +30,7 @@ export default function NotFound() {
         />
       </Card>
     </div>
+      </div>
+    </>
   );
 }

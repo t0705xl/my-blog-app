@@ -40,6 +40,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useBlog } from '../../context/BlogContext';
 import { AVATAR_PRESETS, FALLBACK_AVATAR } from '../../utils/avatar';
 import './index.css';
+import PageHero from '../../components/PageHero';
 
 const { Title, Paragraph, Text } = Typography;
 
@@ -202,6 +203,9 @@ export default function About() {
   const isExternalValid = (url) => url && url !== '#' && /^https?:\/\//i.test(url);
 
   return (
+    <>
+      <PageHero size="short"><h1 className="page-hero-title on-photo">我的</h1></PageHero>
+      <div className="page-sheet">
     <div className="page-container about-page">
       <Row gutter={[24, 24]}>
         {/* 左侧个人名片栏 */}
@@ -575,5 +579,7 @@ export default function About() {
         </Col>
       </Row>
     </div>
+      </div>
+    </>
   );
 }
