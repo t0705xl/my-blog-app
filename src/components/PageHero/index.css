@@ -1,18 +1,21 @@
 /* 照片区 + 从照片上升起的实底面板（.page-sheet） */
+/* 用 min-height：内容多时（如写文章页的按钮行）照片区跟着长高，不会把标题挤到导航胶囊下面 */
 .page-hero {
   position: relative;
   isolation: isolate;
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
   color: var(--text-on-photo);
   background: #2b2118;
 }
 
 .page-hero--tall {
-  height: 460px;
+  min-height: 460px;
 }
 
 .page-hero--short {
-  height: 220px;
+  min-height: 220px;
 }
 
 .page-hero--full {
@@ -45,8 +48,9 @@
 
 .page-hero-inner {
   position: relative;
+  flex: 1;
+  width: 100%;
   max-width: var(--max-width);
-  height: 100%;
   margin: 0 auto;
   padding: calc(var(--header-height) + 8px) 24px 64px;
   display: flex;
@@ -85,6 +89,26 @@
   opacity: 0.92;
 }
 
+/* 照片上的次要按钮：液态玻璃胶囊（配合 <LiquidGlass as="button">） */
+.hero-glass-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 20px;
+  border: 0;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 650;
+  color: #ffffff;
+  cursor: pointer;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.25);
+}
+
+.hero-glass-btn:hover {
+  background-color: rgba(255, 255, 255, 0.3);
+}
+
 .page-sheet {
   position: relative;
   z-index: 1;
@@ -97,11 +121,11 @@
 
 @media (max-width: 768px) {
   .page-hero--tall {
-    height: 420px;
+    min-height: 420px;
   }
 
   .page-hero--short {
-    height: 200px;
+    min-height: 200px;
   }
 
   .page-hero-inner {

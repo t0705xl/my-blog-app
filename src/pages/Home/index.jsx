@@ -170,7 +170,7 @@ export default function Home() {
           <Button size="large" shape="round" className="hero-btn-solid" onClick={() => navigate('/write')}>
             写一篇
           </Button>
-          <LiquidGlass as="button" type="button" className="hero-btn-glass" onClick={() => navigate('/archive')}>
+          <LiquidGlass as="button" type="button" className="hero-glass-btn" onClick={() => navigate('/archive')}>
             看归档和统计
           </LiquidGlass>
         </div>

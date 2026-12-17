@@ -1,21 +1,46 @@
-.write-post-page {
-  padding-top: 20px;
-}
-
-.write-header-bar {
+/* 照片条：标题 + 草稿状态在左，发布 / 清空在右下 */
+.write-hero-row {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 16px;
+  gap: 14px 20px;
   flex-wrap: wrap;
-  margin-bottom: 20px;
 }
 
-.write-form-card {
-  border-radius: 18px !important;
-  background: var(--bg-surface) !important;
-  border: 1px solid var(--border-subtle) !important;
-  box-shadow: var(--shadow-sm);
+.write-hero-text {
+  min-width: 0;
+}
+
+.write-hero-text .page-hero-sub {
+  overflow-wrap: anywhere;
+}
+
+.write-hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.write-hero-actions .ant-btn-primary {
+  height: 40px;
+  padding: 0 22px;
+  font-weight: 650;
+}
+
+/* 面板上的表单 */
+.write-post-page {
+  padding-top: 32px;
+}
+
+.write-form .ant-form-item-label > label {
+  font-weight: 650;
+  color: var(--text-primary);
+}
+
+.write-form .ant-form-item-extra {
+  margin-top: 4px;
+  font-size: 12.5px;
+  color: var(--text-muted);
 }
 
 .summary-label-row {
@@ -28,5 +53,15 @@
 .write-bottom-submit {
   display: flex;
   justify-content: flex-end;
-  padding-top: 8px;
+  padding-top: 4px;
+}
+
+@media (max-width: 768px) {
+  .write-hero-actions {
+    width: 100%;
+  }
+
+  .write-hero-actions .ant-btn-primary {
+    margin-left: auto;
+  }
 }

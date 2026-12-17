@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Button, Divider, Input, Segmented, Space, Tooltip } from 'antd';
+import { Button, Divider, Input, Segmented, Tooltip } from 'antd';
 import {
   BoldOutlined,
   CheckSquareOutlined,
@@ -16,6 +16,7 @@ import {
   TableOutlined,
   UnorderedListOutlined,
 } from '@ant-design/icons';
+import LiquidGlass from '../LiquidGlass';
 import MarkdownRenderer from '../MarkdownRenderer';
 import { estimateReadingTime, stripMarkdown } from '../../utils/highlight';
 import './index.css';
@@ -193,7 +194,8 @@ export default function MarkdownEditor({
 
   return (
     <div className="md-editor-shell">
-      <div className="md-editor-toolbar">
+      {/* 吸顶的液态玻璃工具栏：滚动长文时一直贴在导航下方 */}
+      <LiquidGlass className="md-editor-toolbar" bezel={14} scale={24} blur={6}>
         <div className="md-toolbar-left">
           {TOOLBAR_ITEMS.map((btn) => (
             <Tooltip key={btn.key} title={btn.title}>
@@ -217,7 +219,7 @@ export default function MarkdownEditor({
               size="small"
               icon={<FileTextOutlined />}
               onClick={() => onChange?.(value ? `${value}\n\n${SAMPLE_TEMPLATE}` : SAMPLE_TEMPLATE)}
-              className="md-tool-btn"
+              className="md-template-btn"
             >
               插入模板
             </Button>
@@ -236,7 +238,7 @@ export default function MarkdownEditor({
             ]}
           />
         </div>
-      </div>
+      </LiquidGlass>
 
       <div className={`md-editor-body mode-${viewMode}`}>
         {viewMode !== 'preview' && (
@@ -255,18 +257,18 @@ export default function MarkdownEditor({
 
         {viewMode !== 'edit' && (
           <div className="md-editor-pane md-preview-pane">
-            <div className="md-preview-badge">实时排版预览</div>
+            <div className="md-preview-badge">预览</div>
             <MarkdownRenderer content={value} />
           </div>
         )}
       </div>
 
       <div className="md-editor-statusbar">
-        <Space size={16} wrap>
-          <span>纯文本约 {plainLength} 字</span>
-          <span>预计阅读 {readingMinutes} 分钟</span>
-        </Space>
-        <span>支持 GFM 表格、代码块、任务列表实时渲染</span>
+        <span className="md-status-group">
+          <span>字数 {plainLength}</span>
+          <span>约 {readingMinutes} 分钟读完</span>
+        </span>
+        <span>支持 GFM 表格、代码块、任务列表</span>
       </div>
     </div>
   );

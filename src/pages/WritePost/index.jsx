@@ -1,37 +1,18 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import {
-  Alert,
-  Button,
-  Card,
-  Col,
-  Form,
-  Input,
-  Popconfirm,
-  Result,
-  Row,
-  Select,
-  Space,
-  Typography,
-  App as AntdApp,
-} from 'antd';
-import {
-  ArrowLeftOutlined,
-  DeleteOutlined,
-  SaveOutlined,
-  SendOutlined,
-  ThunderboltOutlined,
-} from '@ant-design/icons';
+import { Button, Col, Form, Input, Popconfirm, Result, Row, Select, Space, App as AntdApp } from 'antd';
+import { DeleteOutlined, SaveOutlined, SendOutlined, ThunderboltOutlined } from '@ant-design/icons';
 import { POPULAR_TAGS } from '../../api/mockData';
 import MarkdownEditor from '../../components/MarkdownEditor';
 import { useAuth } from '../../context/AuthContext';
 import { useBlog } from '../../context/BlogContext';
 import { stripMarkdown } from '../../utils/highlight';
 import { readStorage, removeStorage, STORAGE_KEYS, writeStorage } from '../../utils/storage';
-import './index.css';
+import LiquidGlass from '../../components/LiquidGlass';
 import PageHero from '../../components/PageHero';
+import './index.css';
 
-const { Title, Text } = Typography;
+const pad = (n) => String(n).padStart(2, '0');
 
 export default function WritePost() {
   const { id } = useParams();
@@ -39,6 +20,7 @@ export default function WritePost() {
   const navigate = useNavigate();
   const { message } = AntdApp.useApp();
   const [form] = Form.useForm();
+  const [draftSavedAt, setDraftSavedAt] = useState(null);
 
   const { currentUser, canManagePost } = useAuth();
   const {
@@ -82,8 +64,13 @@ export default function WritePost() {
   // 编辑模式下校验文章是否存在及当前用户是否有权限编辑
   if (isEditMode && !existingPost) {
     return (
-      <div className="page-container">
-        <Result
+      <>
+        <PageHero size="short">
+          <h1 className="page-hero-title on-photo">改一改</h1>
+        </PageHero>
+        <div className="page-sheet">
+          <div className="page-container">
+            <Result
           status="404"
           title="要编辑的文章不存在"
           subTitle="该文章可能已被删除，请返回首页查看最新文章列表。"
@@ -93,14 +80,21 @@ export default function WritePost() {
             </Button>
           }
         />
-      </div>
+          </div>
+        </div>
+      </>
     );
   }
 
   if (isEditMode && !canManagePost(existingPost)) {
     return (
-      <div className="page-container">
-        <Result
+      <>
+        <PageHero size="short">
+          <h1 className="page-hero-title on-photo">改一改</h1>
+        </PageHero>
+        <div className="page-sheet">
+          <div className="page-container">
+            <Result
           status="403"
           title="无权编辑他人文章"
           subTitle={`该文章作者为「${existingPost.author}」。普通用户仅可编辑自己发布的文章，管理员账号可管理全站文章。`}
@@ -113,7 +107,9 @@ export default function WritePost() {
             </Space>
           }
         />
-      </div>
+          </div>
+        </div>
+      </>
     );
   }
 
@@ -121,6 +117,8 @@ export default function WritePost() {
   const handleValuesChange = (_, allValues) => {
     if (!isEditMode) {
       writeStorage(STORAGE_KEYS.DRAFT_POST, allValues);
+      const t = new Date();
+      setDraftSavedAt(`${pad(t.getHours())}:${pad(t.getMinutes())}`);
     }
   };
 
@@ -143,6 +141,7 @@ export default function WritePost() {
       tags: [],
       content: '',
     });
+    setDraftSavedAt(null);
     message.info('已清空当前草稿');
   };
 
@@ -183,203 +182,180 @@ export default function WritePost() {
     new Set([...POPULAR_TAGS, ...allTags.map((t) => t.name)])
   ).map((tag) => ({ value: tag, label: tag }));
 
+  const authorName = currentUser?.profile?.name || currentUser?.username;
+  const heroLine = isEditMode
+    ? `正在改：${existingPost.title}（${existingPost.date?.slice(0, 10)} 发布）`
+    : draftSavedAt
+      ? `草稿已保存在这台设备上 · ${draftSavedAt}`
+      : `署名 ${authorName}，草稿会自动保存在这台设备上。`;
+
   return (
     <>
-      <PageHero size="short"><h1 className="page-hero-title on-photo">写一篇</h1></PageHero>
-      <div className="page-sheet">
-    <div className="page-container write-post-page">
-      <div className="write-header-bar">
-        <div>
-          <Button
-            type="text"
-            icon={<ArrowLeftOutlined />}
-            onClick={() => navigate(-1)}
-            style={{ paddingLeft: 0, marginBottom: 4 }}
-          >
-            返回
-          </Button>
-          <Title level={2} style={{ margin: 0 }}>
-            {isEditMode ? '编辑文章' : '撰写新文章'}
-          </Title>
-          <Text type="secondary">
-            当前作者：{currentUser?.profile?.name || currentUser?.username}
-            {!isEditMode && ' · 新建内容会自动保存本地草稿'}
-          </Text>
-        </div>
-
-        <Space wrap>
-          {!isEditMode && (
-            <Popconfirm
-              title="确定清空当前草稿吗？"
-              okText="清空"
-              cancelText="取消"
-              onConfirm={handleClearDraft}
-            >
-              <Button>清空草稿</Button>
-            </Popconfirm>
-          )}
-          {isEditMode && (
-            <Popconfirm
-              title="确认删除这篇文章？"
-              description="删除后无法恢复"
-              okText="确认删除"
-              cancelText="取消"
-              okButtonProps={{ danger: true }}
-              onConfirm={handleDelete}
-            >
-              <Button danger icon={<DeleteOutlined />}>
-                删除文章
-              </Button>
-            </Popconfirm>
-          )}
-          <Button
-            type="primary"
-            size="large"
-            icon={isEditMode ? <SaveOutlined /> : <SendOutlined />}
-            onClick={() => form.submit()}
-          >
-            {isEditMode ? '保存修改' : '发布文章'}
-          </Button>
-        </Space>
-      </div>
-
-      {isEditMode && (
-        <Alert
-          type="info"
-          showIcon
-          style={{ marginBottom: 18, borderRadius: 12 }}
-          title={`正在编辑文章「${existingPost.title}」（发布于 ${existingPost.date}）`}
-        />
-      )}
-
-      <Card className="write-form-card" variant="borderless">
-        <Form
-          form={form}
-          layout="vertical"
-          onFinish={handleSubmit}
-          onValuesChange={handleValuesChange}
-          requiredMark="optional"
-        >
-          <Form.Item
-            label="文章标题"
-            name="title"
-            rules={[
-              { required: true, message: '请输入文章标题' },
-              { min: 2, max: 80, message: '标题长度需在 2~80 个字符之间' },
-            ]}
-          >
-            <Input
-              size="large"
-              placeholder="输入一个清晰有吸引力的标题..."
-              showCount
-              maxLength={80}
-            />
-          </Form.Item>
-
-          <Row gutter={[16, 0]}>
-            <Col xs={24} md={10}>
-              <Form.Item
-                label="文章分类"
-                name="category"
-                rules={[{ required: true, message: '请选择文章分类' }]}
-              >
-                <Select
-                  size="large"
-                  placeholder="选择所属分类"
-                  options={allCategories.map((cat) => ({ value: cat, label: cat }))}
-                />
-              </Form.Item>
-            </Col>
-
-            <Col xs={24} md={14}>
-              <Form.Item
-                label="文章标签（支持多选或输入后回车新建标签）"
-                name="tags"
-                rules={[
-                  { required: true, message: '请至少选择或输入 1 个标签' },
-                  {
-                    validator(_, val) {
-                      if (Array.isArray(val) && val.length > 6) {
-                        return Promise.reject(new Error('最多选择 6 个标签'));
-                      }
-                      return Promise.resolve();
-                    },
-                  },
-                ]}
-              >
-                <Select
-                  mode="tags"
-                  size="large"
-                  placeholder="选择推荐标签或直接输入自定义标签"
-                  options={tagOptions}
-                  tokenSeparators={[',', '，']}
-                />
-              </Form.Item>
-            </Col>
-          </Row>
-
-          <Form.Item
-            label={
-              <div className="summary-label-row">
-                <span>文章简介 / 摘要（留空将自动从正文提取）</span>
-                <Button
-                  type="link"
-                  size="small"
-                  icon={<ThunderboltOutlined />}
-                  onClick={handleAutoSummary}
-                  style={{ padding: 0 }}
-                >
-                  从正文一键提取
-                </Button>
-              </div>
-            }
-            name="summary"
-            rules={[{ max: 260, message: '摘要不超过 260 字' }]}
-          >
-            <Input.TextArea
-              rows={2}
-              placeholder="简要概括文章核心内容，将展示在首页文章卡片和详情页顶部..."
-              showCount
-              maxLength={260}
-            />
-          </Form.Item>
-
-          <Form.Item
-            label="文章正文（Markdown 富格式编辑器 · 实时预览）"
-            name="content"
-            rules={[
-              { required: true, message: '请填写文章正文内容' },
-              {
-                validator(_, val) {
-                  if (stripMarkdown(val || '').length < 10) {
-                    return Promise.reject(new Error('文章正文至少需要 10 个有效字符'));
-                  }
-                  return Promise.resolve();
-                },
-              },
-            ]}
-          >
-            <MarkdownEditor />
-          </Form.Item>
-
-          <div className="write-bottom-submit">
-            <Space size={12}>
-              <Button size="large" onClick={() => navigate(-1)}>
-                取消
-              </Button>
-              <Button
-                type="primary"
-                size="large"
-                icon={isEditMode ? <SaveOutlined /> : <SendOutlined />}
-                htmlType="submit"
-              >
-                {isEditMode ? '保存修改' : '确认发布文章'}
-              </Button>
-            </Space>
+      <PageHero size="short" className="write-hero">
+        <div className="write-hero-row">
+          <div className="write-hero-text">
+            <h1 className="page-hero-title on-photo">{isEditMode ? '改一改' : '写一篇'}</h1>
+            <p className="page-hero-sub on-photo">{heroLine}</p>
           </div>
-        </Form>
-      </Card>
-    </div>
+
+          <div className="write-hero-actions">
+            {!isEditMode && (
+              <Popconfirm title="确定清空当前草稿吗？" okText="清空" cancelText="取消" onConfirm={handleClearDraft}>
+                <span>
+                  <LiquidGlass as="button" type="button" className="hero-glass-btn">
+                    清空草稿
+                  </LiquidGlass>
+                </span>
+              </Popconfirm>
+            )}
+            {isEditMode && (
+              <Popconfirm
+                title="确认删除这篇文章？"
+                description="删除后无法恢复"
+                okText="确认删除"
+                cancelText="取消"
+                okButtonProps={{ danger: true }}
+                onConfirm={handleDelete}
+              >
+                <span>
+                  <LiquidGlass as="button" type="button" className="hero-glass-btn">
+                    <DeleteOutlined /> 删除文章
+                  </LiquidGlass>
+                </span>
+              </Popconfirm>
+            )}
+            <Button
+              type="primary"
+              size="large"
+              shape="round"
+              icon={isEditMode ? <SaveOutlined /> : <SendOutlined />}
+              onClick={() => form.submit()}
+            >
+              {isEditMode ? '保存修改' : '发布文章'}
+            </Button>
+          </div>
+        </div>
+      </PageHero>
+
+      <div className="page-sheet">
+        <div className="page-container write-post-page">
+          <Form
+            form={form}
+            layout="vertical"
+            onFinish={handleSubmit}
+            onValuesChange={handleValuesChange}
+            requiredMark={false}
+            className="write-form"
+          >
+            <Form.Item
+              label="标题"
+              name="title"
+              rules={[
+                { required: true, message: '请输入文章标题' },
+                { min: 2, max: 80, message: '标题长度需在 2~80 个字符之间' },
+              ]}
+            >
+              <Input size="large" placeholder="起个让人想点开的标题" showCount maxLength={80} />
+            </Form.Item>
+
+            <Row gutter={[16, 0]}>
+              <Col xs={24} md={10}>
+                <Form.Item label="分类" name="category" rules={[{ required: true, message: '请选择文章分类' }]}>
+                  <Select
+                    size="large"
+                    placeholder="选择所属分类"
+                    options={allCategories.map((cat) => ({ value: cat, label: cat }))}
+                  />
+                </Form.Item>
+              </Col>
+
+              <Col xs={24} md={14}>
+                <Form.Item
+                  label="标签"
+                  name="tags"
+                  extra="可多选；输入新词后回车就能新建，最多 6 个"
+                  rules={[
+                    { required: true, message: '请至少选择或输入 1 个标签' },
+                    {
+                      validator(_, val) {
+                        if (Array.isArray(val) && val.length > 6) {
+                          return Promise.reject(new Error('最多选择 6 个标签'));
+                        }
+                        return Promise.resolve();
+                      },
+                    },
+                  ]}
+                >
+                  <Select
+                    mode="tags"
+                    size="large"
+                    placeholder="选择推荐标签或直接输入"
+                    options={tagOptions}
+                    tokenSeparators={[',', '，']}
+                  />
+                </Form.Item>
+              </Col>
+            </Row>
+
+            <Form.Item
+              label={
+                <div className="summary-label-row">
+                  <span>摘要</span>
+                  <Button
+                    type="link"
+                    size="small"
+                    icon={<ThunderboltOutlined />}
+                    onClick={handleAutoSummary}
+                    style={{ padding: 0 }}
+                  >
+                    从正文一键提取
+                  </Button>
+                </div>
+              }
+              name="summary"
+              extra="会显示在首页列表和文章开头；留空则从正文自动提取"
+              rules={[{ max: 260, message: '摘要不超过 260 字' }]}
+            >
+              <Input.TextArea rows={2} placeholder="两三句话说清这篇写了什么" showCount maxLength={260} />
+            </Form.Item>
+
+            <Form.Item
+              label="正文"
+              name="content"
+              extra="用 Markdown 写，右边实时预览；工具栏会一直跟着你往下走"
+              rules={[
+                { required: true, message: '请填写文章正文内容' },
+                {
+                  validator(_, val) {
+                    if (stripMarkdown(val || '').length < 10) {
+                      return Promise.reject(new Error('文章正文至少需要 10 个有效字符'));
+                    }
+                    return Promise.resolve();
+                  },
+                },
+              ]}
+            >
+              <MarkdownEditor />
+            </Form.Item>
+
+            <div className="write-bottom-submit">
+              <Space size={12}>
+                <Button size="large" shape="round" onClick={() => navigate(-1)}>
+                  取消
+                </Button>
+                <Button
+                  type="primary"
+                  size="large"
+                  shape="round"
+                  icon={isEditMode ? <SaveOutlined /> : <SendOutlined />}
+                  htmlType="submit"
+                >
+                  {isEditMode ? '保存修改' : '确认发布'}
+                </Button>
+              </Space>
+            </div>
+          </Form>
+        </div>
       </div>
     </>
   );

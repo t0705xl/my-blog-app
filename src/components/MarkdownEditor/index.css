@@ -1,25 +1,36 @@
+/* 编辑器外壳：实底；overflow: clip 保留圆角，同时不阻断工具栏吸顶（hidden 会让 sticky 失效） */
 .md-editor-shell {
-  border: 1px solid var(--border-strong);
-  border-radius: 14px;
-  overflow: hidden;
+  border-radius: 16px;
+  overflow: clip;
   background: var(--bg-surface);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  box-shadow: 0 0 0 1px var(--border-strong);
+  transition: box-shadow 0.2s ease;
 }
 
 .md-editor-shell:focus-within {
-  border-color: var(--accent-primary);
-  box-shadow: 0 0 0 3px var(--accent-soft);
+  box-shadow:
+    0 0 0 1px var(--accent-primary),
+    0 0 0 4px var(--accent-soft);
 }
 
-.md-editor-toolbar {
+/* 液态玻璃工具栏：吸顶在导航胶囊下方，底下滚过的正文会被折射、模糊 */
+.md-editor-toolbar.liquid-glass {
+  position: sticky;
+  top: var(--header-height);
+  z-index: 5;
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 8px;
-  padding: 8px 12px;
-  background: var(--bg-subtle);
-  border-bottom: 1px solid var(--border-subtle);
+  gap: 6px 8px;
+  padding: 6px 10px;
+  border-radius: 16px 16px 0 0;
+  /* 比导航胶囊更实一些：底下滚过的是正文，太透会和按钮抢 */
+  background-color: rgba(255, 255, 255, 0.74);
+}
+
+:root[data-theme='dark'] .md-editor-toolbar.liquid-glass {
+  background-color: rgba(24, 25, 28, 0.78);
 }
 
 .md-toolbar-left {
@@ -29,22 +40,27 @@
   gap: 2px;
 }
 
-.md-tool-btn {
-  font-size: 12.5px !important;
-  font-weight: 600 !important;
-  color: var(--text-secondary) !important;
-  padding: 2px 7px !important;
-  border-radius: 6px !important;
+.md-editor-toolbar .md-tool-btn.ant-btn,
+.md-editor-toolbar .md-template-btn.ant-btn {
+  height: 30px;
+  min-width: 30px;
+  padding: 0 8px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
 }
 
-.md-tool-btn:hover {
+.md-editor-toolbar .md-tool-btn.ant-btn:hover,
+.md-editor-toolbar .md-template-btn.ant-btn:hover {
   color: var(--accent-primary) !important;
   background: var(--accent-soft) !important;
 }
 
 .md-editor-body {
   display: grid;
-  min-height: 400px;
+  min-height: 420px;
+  border-top: 1px solid var(--border-subtle);
 }
 
 .md-editor-body.mode-edit,
@@ -61,7 +77,7 @@
 }
 
 .md-input-pane {
-  padding: 12px 14px;
+  padding: 16px 18px;
 }
 
 .md-editor-body.mode-split .md-input-pane {
@@ -71,7 +87,7 @@
 .md-textarea {
   font-family: var(--font-mono) !important;
   font-size: 14px !important;
-  line-height: 1.75 !important;
+  line-height: 1.8 !important;
   color: var(--text-primary) !important;
   background: transparent !important;
   padding: 0 !important;
@@ -83,22 +99,18 @@
 }
 
 .md-preview-pane {
-  padding: 16px 20px;
-  background: var(--bg-preview);
-  max-height: 640px;
+  padding: 16px 22px 22px;
+  background: var(--bg-page);
+  max-height: 680px;
   overflow-y: auto;
 }
 
 .md-preview-badge {
-  display: inline-block;
-  font-size: 11px;
+  margin-bottom: 10px;
+  font-size: 12px;
   font-weight: 600;
+  letter-spacing: 0.06em;
   color: var(--text-muted);
-  background: var(--bg-subtle);
-  border: 1px solid var(--border-subtle);
-  padding: 2px 8px;
-  border-radius: 999px;
-  margin-bottom: 12px;
 }
 
 .md-editor-statusbar {
@@ -106,12 +118,35 @@
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 8px;
-  padding: 8px 14px;
-  font-size: 12px;
+  gap: 6px 16px;
+  padding: 9px 18px;
+  font-size: 12.5px;
   color: var(--text-muted);
-  background: var(--bg-subtle);
   border-top: 1px solid var(--border-subtle);
+}
+
+.md-status-group {
+  display: inline-flex;
+  gap: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 768px) {
+  /* 手机上格式按钮一行横向滑动，吸顶时只占两行 */
+  .md-toolbar-left {
+    flex: 1 1 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .md-toolbar-left::-webkit-scrollbar {
+    display: none;
+  }
+
+  .md-toolbar-left > * {
+    flex-shrink: 0;
+  }
 }
 
 @media (max-width: 900px) {
