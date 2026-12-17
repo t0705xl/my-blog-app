@@ -1,88 +1,264 @@
 .archive-page {
-  padding-top: 24px;
+  padding-top: 30px;
 }
 
-.archive-header {
-  margin-bottom: 22px;
+/* ===================== 四个数字：大数字 + 小标签，细线分隔 ===================== */
+.archive-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
 }
 
-.archive-stat-row {
-  margin-bottom: 20px;
+.archive-kpis .ant-statistic {
+  display: flex;
+  flex-direction: column-reverse;
+  padding: 18px 20px;
 }
 
-.archive-kpi-card {
-  border-radius: 16px !important;
-  background: var(--bg-surface) !important;
-  border: 1px solid var(--border-subtle) !important;
-  box-shadow: var(--shadow-sm);
+.archive-kpis .ant-statistic + .ant-statistic {
+  border-left: 1px solid var(--border-subtle);
 }
 
-.archive-charts-row {
-  margin-bottom: 24px;
+.archive-kpis .ant-statistic .ant-statistic-title {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--text-muted);
 }
 
-.archive-chart-card {
-  border-radius: 16px !important;
-  background: var(--bg-surface) !important;
-  border: 1px solid var(--border-subtle) !important;
-  box-shadow: var(--shadow-sm);
+.archive-kpis .ant-statistic .ant-statistic-content {
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--text-primary);
 }
 
-.chart-box {
-  width: 100%;
-  min-height: 220px;
+/* ===================== 图表面板 ===================== */
+.archive-charts {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 20px;
+  margin-top: 28px;
 }
 
-.archive-timeline-card {
-  border-radius: 18px !important;
-  background: var(--bg-surface) !important;
-  border: 1px solid var(--border-subtle) !important;
-  box-shadow: var(--shadow-sm);
+.archive-chart {
+  min-width: 0;
+  padding: 20px 22px 16px;
+  border-radius: 20px;
+  background: var(--bg-surface);
+  box-shadow: 0 0 0 1px var(--border-subtle);
+}
+
+.archive-chart--author {
+  grid-column: 1 / -1;
+}
+
+.archive-chart-title {
+  margin: 0 0 6px;
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--text-primary);
+}
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.chart-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.chart-legend-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.chart-legend-swatch.is-line {
+  height: 2px;
+  width: 14px;
+  border-radius: 1px;
+}
+
+.chart-legend-value {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.category-chart-body .chart-legend {
+  justify-content: center;
+  margin: 6px 0 0;
+}
+
+.archive-chart .recharts-wrapper,
+.archive-chart .recharts-surface {
+  outline: none;
+}
+
+/* 自定义 Tooltip（磨砂玻璃） */
+.chart-tooltip {
+  min-width: 132px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  font-size: 12.5px;
+  color: var(--text-primary);
+}
+
+.chart-tooltip-title {
+  margin-bottom: 4px;
+  font-weight: 650;
+}
+
+.chart-tooltip-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  line-height: 1.7;
+}
+
+.chart-tooltip-swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.chart-tooltip-name {
+  color: var(--text-secondary);
+}
+
+.chart-tooltip-value {
+  margin-left: auto;
+  padding-left: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ===================== 时间线 ===================== */
+.archive-timeline {
+  margin-top: 40px;
+}
+
+.archive-timeline-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.archive-section-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 650;
+  color: var(--text-primary);
+}
+
+.archive-section-count {
+  margin-left: 10px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.archive-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
 }
 
 .archive-year-sections {
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 18px;
+  margin-top: 22px;
 }
 
 .archive-year-heading {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: 12px;
-  padding-bottom: 10px;
-  margin-bottom: 8px;
-  border-bottom: 2px solid var(--border-subtle);
+  margin-bottom: 6px;
 }
 
 .archive-year-num {
-  font-size: 27px;
-  font-weight: 800;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
   color: var(--text-primary);
-  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
 }
 
 .archive-year-badge {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.archive-month-label {
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--text-primary);
+}
+
+.archive-month-count {
+  margin-left: 8px;
   font-size: 12.5px;
-  font-weight: 600;
-  color: var(--accent-primary);
-  background: var(--accent-soft);
-  padding: 3px 10px;
-  border-radius: 999px;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.archive-timeline .ant-collapse-ghost > .ant-collapse-item > .ant-collapse-header {
+  padding-left: 0;
 }
 
 .archive-month-timeline {
-  padding-top: 8px;
+  padding-top: 6px;
+}
+
+.archive-month-timeline .ant-timeline-item {
+  padding-bottom: 8px;
+}
+
+@media (max-width: 991px) {
+  .archive-charts {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @media (max-width: 768px) {
-  .archive-timeline-card .ant-card-head-wrapper {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
+  .archive-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .archive-timeline-card .ant-card-extra {
-    margin-inline-start: 0;
+  .archive-kpis .ant-statistic {
+    padding: 14px 12px;
+  }
+
+  .archive-kpis .ant-statistic:nth-child(3) {
+    border-left: 0;
+  }
+
+  .archive-kpis .ant-statistic:nth-child(n + 3) {
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .archive-kpis .ant-statistic .ant-statistic-content {
+    font-size: 24px;
+  }
+
+  .archive-chart {
+    padding: 16px 14px 12px;
   }
 }

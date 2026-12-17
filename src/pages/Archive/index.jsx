@@ -1,35 +1,12 @@
 import { useMemo, useState } from 'react';
+import { Collapse, Empty, Segmented, Select, Statistic, Timeline } from 'antd';
 import {
-  Card,
-  Col,
-  Collapse,
-  Empty,
-  Row,
-  Segmented,
-  Select,
-  Space,
-  Statistic,
-  Tag,
-  Timeline,
-  Typography,
-} from 'antd';
-import {
-  BarChartOutlined,
-  CalendarOutlined,
-  EyeOutlined,
-  FileTextOutlined,
-  HeartOutlined,
-  PieChartOutlined,
-  RiseOutlined,
-} from '@ant-design/icons';
-import {
-  Area,
   Bar,
   BarChart,
   CartesianGrid,
   Cell,
   ComposedChart,
-  Legend,
+  Line,
   Pie,
   PieChart,
   ResponsiveContainer,
@@ -38,22 +15,62 @@ import {
   YAxis,
 } from 'recharts';
 import ArchiveItem from '../../components/ArchiveItem';
+import PageHero from '../../components/PageHero';
 import { useBlog } from '../../context/BlogContext';
 import { useTheme } from '../../context/ThemeContext';
 import { parseDateTime } from '../../utils/highlight';
 import './index.css';
-import PageHero from '../../components/PageHero';
 
-const { Title, Text } = Typography;
+/*
+ * 分类色板（dataviz validate_palette.js 校验）：第一色取强调色，
+ * 亮色以 #FFFFFF、暗色以 #18191C 为底，相邻色与环形首尾一对都通过 CVD / 常态视觉 / 亮度带检查。
+ * 暗色第一色用强调橙的深一阶 #D47A36（界面强调色 #F0A066 超出暗色图表亮度带）。
+ * 颜色跟随分类本身（allCategories 中的位置），不随排名变化；第 7 类起并入「其他」。
+ */
+const CHART_COLORS_LIGHT = ['#A34B17', '#2A6FB8', '#1F9E85', '#C99A12', '#D8607A', '#9A4FC0'];
+const CHART_COLORS_DARK = ['#D47A36', '#4F8FDC', '#22A386', '#B8962A', '#E05F86', '#A07AE6'];
 
-const CHART_COLORS = [
-  '#0F6B63',
-  '#D97706',
-  '#C2593F',
-  '#3B82F6',
-  '#7C3AED',
-  '#059669',
-];
+// SVG 属性里不能用 CSS 变量，这里是两套令牌的实际值
+const CHART_INK = {
+  light: { surface: '#FFFFFF', tick: '#6E6A63', grid: '#E9E7E2', line: '#57534D', neutral: '#A8A39A', cursor: 'rgba(28,27,25,0.05)' },
+  dark: { surface: '#18191C', tick: '#8A867F', grid: '#2A2B2F', line: '#B4B0A9', neutral: '#6A665F', cursor: 'rgba(255,255,255,0.05)' },
+};
+
+const UNITS = { count: '篇', views: '次', likes: '个', value: '篇' };
+
+// 自定义 Tooltip：磨砂玻璃面板，文字用正文颜色，色块标明系列
+function ChartTooltip({ active, payload, label }) {
+  if (!active || !payload?.length) return null;
+  const title = label ?? payload[0]?.name;
+  return (
+    <div className="frost-glass chart-tooltip">
+      <div className="chart-tooltip-title">{title}</div>
+      {payload.map((item) => (
+        <div key={item.dataKey ?? item.name} className="chart-tooltip-row">
+          <span className="chart-tooltip-swatch" style={{ background: item.payload?.fill || item.color }} />
+          <span className="chart-tooltip-name">{payload.length > 1 ? item.name : '数量'}</span>
+          <span className="chart-tooltip-value">
+            {Number(item.value).toLocaleString()} {UNITS[item.dataKey] || ''}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function LegendRow({ items }) {
+  return (
+    <ul className="chart-legend">
+      {items.map((item) => (
+        <li key={item.name}>
+          <span className={`chart-legend-swatch ${item.line ? 'is-line' : ''}`} style={{ background: item.color }} />
+          {item.name}
+          {item.value !== undefined && <span className="chart-legend-value">{item.value}</span>}
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 export default function Archive() {
   const { posts, allCategories } = useBlog();
@@ -61,14 +78,13 @@ export default function Archive() {
   const [selectedYear, setSelectedYear] = useState('ALL');
   const [selectedCategory, setSelectedCategory] = useState('ALL');
 
-  const axisColor = isDark ? '#94a3b8' : '#64748b';
-  const gridColor = isDark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(15, 23, 42, 0.08)';
-  const tooltipStyle = {
-    backgroundColor: isDark ? '#1e293b' : '#ffffff',
-    border: `1px solid ${isDark ? 'rgba(148,163,184,0.22)' : '#e2e8f0'}`,
-    borderRadius: 10,
-    color: isDark ? '#f8fafc' : '#0f172a',
-    fontSize: 13,
+  const palette = isDark ? CHART_COLORS_DARK : CHART_COLORS_LIGHT;
+  const ink = CHART_INK[isDark ? 'dark' : 'light'];
+  const accentMark = palette[0];
+  const axisProps = {
+    tick: { fill: ink.tick, fontSize: 12 },
+    axisLine: { stroke: ink.grid },
+    tickLine: false,
   };
 
   // 可筛选年份集合
@@ -143,10 +159,21 @@ export default function Archive() {
       const cat = p.category || '未分类';
       map.set(cat, (map.get(cat) || 0) + 1);
     });
-    return Array.from(map.entries())
-      .map(([name, value]) => ({ name, value }))
-      .sort((a, b) => b.value - a.value);
-  }, [posts]);
+    // 按分类本身的固定顺序排列并取色；超过色板容量的并入「其他」
+    const rows = [];
+    let other = 0;
+    allCategories.forEach((name, idx) => {
+      const value = map.get(name) || 0;
+      if (!value) return;
+      if (idx < 6) rows.push({ name, value, fill: (isDark ? CHART_COLORS_DARK : CHART_COLORS_LIGHT)[idx] });
+      else other += value;
+    });
+    map.forEach((value, name) => {
+      if (!allCategories.includes(name)) other += value;
+    });
+    if (other) rows.push({ name: '其他', value: other, fill: CHART_INK[isDark ? 'dark' : 'light'].neutral });
+    return rows;
+  }, [posts, allCategories, isDark]);
 
   // 图表 3：作者活跃度与热门标签统计
   const authorStats = useMemo(() => {
@@ -173,285 +200,207 @@ export default function Archive() {
     [posts]
   );
 
+  const earliest = useMemo(() => {
+    const dated = posts.filter((p) => p.date).sort((a, b) => parseDateTime(a.date) - parseDateTime(b.date));
+    if (!dated.length) return null;
+    const [y, m] = dated[0].date.split('-').map(Number);
+    return { y, m };
+  }, [posts]);
+
   return (
     <>
-      <PageHero size="short"><h1 className="page-hero-title on-photo">归档</h1></PageHero>
+      <PageHero size="short">
+        <h1 className="page-hero-title on-photo">归档</h1>
+        <p className="page-hero-sub on-photo">
+          {earliest
+            ? `一共写了 ${posts.length} 篇，最早的一篇在 ${earliest.y} 年 ${earliest.m} 月。`
+            : '这里还一篇都没有。'}
+        </p>
+      </PageHero>
+
       <div className="page-sheet">
-    <div className="page-container archive-page">
-      <div className="archive-header">
-        <div>
-          <Title level={2} style={{ margin: '0 0 6px' }}>
-            文章归档与数据看板
-          </Title>
-          <Text type="secondary">
-            按时间线回溯全站创作脉络，通过交互式图表洞察月度产出、分类分布与作者活跃度。
-          </Text>
-        </div>
-      </div>
+        <div className="page-container archive-page">
+          {/* 四个数字 */}
+          <div className="archive-kpis">
+            <Statistic title="篇文章" value={posts.length} />
+            <Statistic title="个月有更新" value={monthlyStats.length} />
+            <Statistic title="次阅读" value={totalViews} />
+            <Statistic title="个赞" value={totalLikes} />
+          </div>
 
-      {/* 顶部核心统计卡片 */}
-      <Row gutter={[16, 16]} className="archive-stat-row">
-        <Col xs={12} md={6}>
-          <Card className="archive-kpi-card" variant="borderless">
-            <Statistic
-              title="累计归档文章"
-              value={posts.length}
-              suffix="篇"
-              prefix={<FileTextOutlined style={{ color: '#0D9488' }} />}
-            />
-          </Card>
-        </Col>
-        <Col xs={12} md={6}>
-          <Card className="archive-kpi-card" variant="borderless">
-            <Statistic
-              title="活跃创作月份"
-              value={monthlyStats.length}
-              suffix="个月"
-              prefix={<CalendarOutlined style={{ color: '#3B82F6' }} />}
-            />
-          </Card>
-        </Col>
-        <Col xs={12} md={6}>
-          <Card className="archive-kpi-card" variant="borderless">
-            <Statistic
-              title="总计文章阅读"
-              value={totalViews}
-              prefix={<EyeOutlined style={{ color: '#F59E0B' }} />}
-            />
-          </Card>
-        </Col>
-        <Col xs={12} md={6}>
-          <Card className="archive-kpi-card" variant="borderless">
-            <Statistic
-              title="累计收获点赞"
-              value={totalLikes}
-              prefix={<HeartOutlined style={{ color: '#EC4899' }} />}
-            />
-          </Card>
-        </Col>
-      </Row>
-
-      {/* Recharts 图表统计区域 */}
-      <Row gutter={[20, 20]} className="archive-charts-row">
-        <Col xs={24} lg={14}>
-          <Card
-            title={
-              <Space size={8}>
-                <RiseOutlined style={{ color: 'var(--accent-primary)' }} />
-                <span>月度发文趋势与阅读活跃度</span>
-              </Space>
-            }
-            className="archive-chart-card"
-            variant="borderless"
-          >
-            <div className="chart-box">
-              <ResponsiveContainer width="100%" height={280}>
-                <ComposedChart
-                  data={monthlyStats}
-                  margin={{ top: 12, right: 12, left: -12, bottom: 0 }}
-                >
-                  <CartesianGrid strokeDasharray="3 3" stroke={gridColor} />
-                  <XAxis dataKey="month" stroke={axisColor} fontSize={12} />
-                  <YAxis
-                    yAxisId="left"
-                    allowDecimals={false}
-                    stroke={axisColor}
-                    fontSize={12}
-                  />
-                  <YAxis
-                    yAxisId="right"
-                    orientation="right"
-                    stroke={axisColor}
-                    fontSize={12}
-                  />
-                  <Tooltip contentStyle={tooltipStyle} />
-                  <Legend wrapperStyle={{ fontSize: 12 }} />
-                  <Area
-                    yAxisId="right"
-                    type="monotone"
-                    dataKey="views"
-                    name="月度阅读量"
-                    fill="rgba(13, 148, 136, 0.16)"
-                    stroke="#0D9488"
-                    strokeWidth={2}
-                    animationDuration={700}
-                  />
+          <div className="archive-charts">
+            <section className="archive-chart archive-chart--monthly">
+              <h2 className="archive-chart-title">每月写了多少、读了多少</h2>
+              <LegendRow
+                items={[
+                  { name: '发文（篇，左轴）', color: accentMark },
+                  { name: '阅读（次，右轴）', color: ink.line, line: true },
+                ]}
+              />
+              <ResponsiveContainer width="100%" height={260}>
+                <ComposedChart data={monthlyStats} margin={{ top: 8, right: 4, left: -16, bottom: 0 }}>
+                  <CartesianGrid vertical={false} stroke={ink.grid} />
+                  <XAxis dataKey="month" {...axisProps} />
+                  <YAxis yAxisId="left" allowDecimals={false} {...axisProps} axisLine={false} />
+                  <YAxis yAxisId="right" orientation="right" {...axisProps} axisLine={false} width={44} />
+                  <Tooltip content={<ChartTooltip />} cursor={{ fill: ink.cursor }} />
                   <Bar
                     yAxisId="left"
                     dataKey="count"
-                    name="发文篇数"
-                    fill="#3B82F6"
-                    radius={[6, 6, 0, 0]}
-                    barSize={22}
-                    animationDuration={700}
+                    name="发文"
+                    fill={accentMark}
+                    radius={[4, 4, 0, 0]}
+                    barSize={18}
+                    animationDuration={600}
+                  />
+                  <Line
+                    yAxisId="right"
+                    type="monotone"
+                    dataKey="views"
+                    name="阅读"
+                    stroke={ink.line}
+                    strokeWidth={2}
+                    dot={{ r: 4, fill: ink.surface, stroke: ink.line, strokeWidth: 2 }}
+                    activeDot={{ r: 5, fill: ink.line, stroke: ink.surface, strokeWidth: 2 }}
+                    animationDuration={600}
                   />
                 </ComposedChart>
               </ResponsiveContainer>
-            </div>
-          </Card>
-        </Col>
+            </section>
 
-        <Col xs={24} lg={10}>
-          <Card
-            title={
-              <Space size={8}>
-                <PieChartOutlined style={{ color: '#F59E0B' }} />
-                <span>文章分类占比分布</span>
-              </Space>
-            }
-            className="archive-chart-card"
-            variant="borderless"
-          >
-            <div className="chart-box">
-              <ResponsiveContainer width="100%" height={280}>
-                <PieChart>
-                  <Pie
-                    data={categoryStats}
-                    dataKey="value"
-                    nameKey="name"
-                    cx="50%"
-                    cy="48%"
-                    innerRadius={56}
-                    outerRadius={90}
-                    paddingAngle={4}
-                    animationDuration={700}
-                  >
-                    {categoryStats.map((entry, idx) => (
-                      <Cell
-                        key={entry.name}
-                        fill={CHART_COLORS[idx % CHART_COLORS.length]}
-                      />
-                    ))}
-                  </Pie>
-                  <Tooltip contentStyle={tooltipStyle} formatter={(v) => [`${v} 篇`, '数量']} />
-                  <Legend wrapperStyle={{ fontSize: 12 }} />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-          </Card>
-        </Col>
+            <section className="archive-chart archive-chart--category">
+              <h2 className="archive-chart-title">分类</h2>
+              <div className="category-chart-body">
+                <ResponsiveContainer width="100%" height={220}>
+                  <PieChart>
+                    <Pie
+                      data={categoryStats}
+                      dataKey="value"
+                      nameKey="name"
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={62}
+                      outerRadius={96}
+                      stroke={ink.surface}
+                      strokeWidth={2}
+                      startAngle={90}
+                      endAngle={-270}
+                      animationDuration={600}
+                    >
+                      {categoryStats.map((entry) => (
+                        <Cell key={entry.name} fill={entry.fill} />
+                      ))}
+                    </Pie>
+                    <Tooltip content={<ChartTooltip />} />
+                  </PieChart>
+                </ResponsiveContainer>
+                <LegendRow items={categoryStats.map((c) => ({ name: c.name, color: c.fill, value: c.value }))} />
+              </div>
+            </section>
 
-        <Col xs={24}>
-          <Card
-            title={
-              <Space size={8}>
-                <BarChartOutlined style={{ color: '#8B5CF6' }} />
-                <span>作者创作活跃度对比（阅读量 / 点赞数）</span>
-              </Space>
-            }
-            className="archive-chart-card"
-            variant="borderless"
-          >
-            <div className="chart-box">
-              <ResponsiveContainer width="100%" height={220}>
-                <BarChart
-                  data={authorStats}
-                  margin={{ top: 10, right: 20, left: -10, bottom: 0 }}
-                >
-                  <CartesianGrid strokeDasharray="3 3" stroke={gridColor} />
-                  <XAxis dataKey="author" stroke={axisColor} fontSize={12} />
-                  <YAxis stroke={axisColor} fontSize={12} />
-                  <Tooltip contentStyle={tooltipStyle} />
-                  <Legend wrapperStyle={{ fontSize: 12 }} />
+            <section className="archive-chart archive-chart--author">
+              <h2 className="archive-chart-title">作者</h2>
+              <LegendRow
+                items={[
+                  { name: '阅读（次）', color: accentMark },
+                  { name: '点赞（个）', color: ink.neutral },
+                ]}
+              />
+              <ResponsiveContainer width="100%" height={200}>
+                <BarChart data={authorStats} margin={{ top: 8, right: 4, left: -16, bottom: 0 }} barGap={2}>
+                  <CartesianGrid vertical={false} stroke={ink.grid} />
+                  <XAxis dataKey="author" {...axisProps} />
+                  <YAxis {...axisProps} axisLine={false} />
+                  <Tooltip content={<ChartTooltip />} cursor={{ fill: ink.cursor }} />
                   <Bar
                     dataKey="views"
-                    name="累计阅读量"
-                    fill="#0D9488"
-                    radius={[6, 6, 0, 0]}
-                    barSize={28}
-                    animationDuration={700}
+                    name="阅读"
+                    fill={accentMark}
+                    radius={[4, 4, 0, 0]}
+                    barSize={26}
+                    animationDuration={600}
                   />
                   <Bar
                     dataKey="likes"
-                    name="累计获赞数"
-                    fill="#F59E0B"
-                    radius={[6, 6, 0, 0]}
-                    barSize={28}
-                    animationDuration={700}
+                    name="点赞"
+                    fill={ink.neutral}
+                    radius={[4, 4, 0, 0]}
+                    barSize={26}
+                    animationDuration={600}
                   />
                 </BarChart>
               </ResponsiveContainer>
-            </div>
-          </Card>
-        </Col>
-      </Row>
-
-      {/* 年/月时间线归档区 */}
-      <Card
-        className="archive-timeline-card"
-        variant="borderless"
-        title={
-          <Space size={8}>
-            <CalendarOutlined style={{ color: 'var(--accent-primary)' }} />
-            <span>按年 / 月时间线归档</span>
-            <Tag color="cyan">{filteredPosts.length} 篇</Tag>
-          </Space>
-        }
-        extra={
-          <Space wrap size={10}>
-            <Segmented
-              size="small"
-              value={selectedYear}
-              onChange={setSelectedYear}
-              options={[
-                { value: 'ALL', label: '全部年份' },
-                ...availableYears.map((y) => ({ value: y, label: `${y} 年` })),
-              ]}
-            />
-            <Select
-              size="small"
-              style={{ width: 140 }}
-              value={selectedCategory}
-              onChange={setSelectedCategory}
-              options={[
-                { value: 'ALL', label: '全部分类' },
-                ...allCategories.map((c) => ({ value: c, label: c })),
-              ]}
-            />
-          </Space>
-        }
-      >
-        {archiveGroups.length > 0 ? (
-          <div className="archive-year-sections">
-            {archiveGroups.map((group) => (
-              <section key={group.year} className="archive-year-block">
-                <div className="archive-year-heading">
-                  <span className="archive-year-num">{group.year}</span>
-                  <span className="archive-year-badge">共 {group.total} 篇文章</span>
-                </div>
-
-                <Collapse
-                  ghost
-                  defaultActiveKey={group.months.map((m) => m.key)}
-                  items={group.months.map((m) => ({
-                    key: m.key,
-                    label: (
-                      <Space size={8}>
-                        <Text strong style={{ fontSize: 15 }}>
-                          {m.label}
-                        </Text>
-                        <Tag style={{ borderRadius: 999 }}>{m.items.length} 篇</Tag>
-                      </Space>
-                    ),
-                    children: (
-                      <Timeline
-                        className="archive-month-timeline"
-                        items={m.items.map((post) => ({
-                          color: '#0D9488',
-                          children: <ArchiveItem post={post} />,
-                        }))}
-                      />
-                    ),
-                  }))}
-                />
-              </section>
-            ))}
+            </section>
           </div>
-        ) : (
-          <Empty description="当前筛选条件下暂无归档文章" />
-        )}
-      </Card>
-    </div>
+
+          {/* 年 / 月时间线 */}
+          <section className="archive-timeline">
+            <div className="archive-timeline-head">
+              <h2 className="archive-section-title">
+                按时间翻<span className="archive-section-count">{filteredPosts.length} 篇</span>
+              </h2>
+              <div className="archive-filters">
+                <Segmented
+                  size="small"
+                  value={selectedYear}
+                  onChange={setSelectedYear}
+                  options={[
+                    { value: 'ALL', label: '全部年份' },
+                    ...availableYears.map((y) => ({ value: y, label: `${y} 年` })),
+                  ]}
+                />
+                <Select
+                  size="small"
+                  style={{ width: 140 }}
+                  value={selectedCategory}
+                  onChange={setSelectedCategory}
+                  aria-label="按分类筛选"
+                  options={[
+                    { value: 'ALL', label: '全部分类' },
+                    ...allCategories.map((c) => ({ value: c, label: c })),
+                  ]}
+                />
+              </div>
+            </div>
+
+            {archiveGroups.length > 0 ? (
+              <div className="archive-year-sections">
+                {archiveGroups.map((group) => (
+                  <section key={group.year} className="archive-year-block">
+                    <div className="archive-year-heading">
+                      <span className="archive-year-num">{group.year}</span>
+                      <span className="archive-year-badge">{group.total} 篇</span>
+                    </div>
+
+                    <Collapse
+                      ghost
+                      defaultActiveKey={group.months.map((m) => m.key)}
+                      items={group.months.map((m) => ({
+                        key: m.key,
+                        label: (
+                          <span className="archive-month-label">
+                            {Number(m.month)} 月<span className="archive-month-count">{m.items.length} 篇</span>
+                          </span>
+                        ),
+                        children: (
+                          <Timeline
+                            className="archive-month-timeline"
+                            items={m.items.map((post) => ({
+                              color: 'var(--accent-primary)',
+                              children: <ArchiveItem post={post} />,
+                            }))}
+                          />
+                        ),
+                      }))}
+                    />
+                  </section>
+                ))}
+              </div>
+            ) : (
+              <Empty description="这个筛选条件下没有文章" image={Empty.PRESENTED_IMAGE_SIMPLE} />
+            )}
+          </section>
+        </div>
       </div>
     </>
   );
