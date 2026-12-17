@@ -47,6 +47,11 @@
   color: var(--cap-text);
 }
 
+/* 压在照片上时用烟色玻璃：白色玻璃叠在明亮天空上会把白字洗掉 */
+.site-header:not(.is-scrolled) .header-cap {
+  background-color: rgba(24, 18, 12, 0.2);
+}
+
 .site-header.is-scrolled .header-cap {
   background-color: var(--glass-tint-strong);
 }

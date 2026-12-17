@@ -165,8 +165,7 @@
 .ant-select-dropdown,
 .ant-popover .ant-popover-container,
 .ant-drawer .ant-drawer-section,
-.ant-message .ant-message-notice-content,
-.ant-message .ant-message-list-content {
+.ant-message .ant-message-notice {
   background-color: var(--frost-bg) !important;
   -webkit-backdrop-filter: blur(24px) saturate(180%);
   backdrop-filter: blur(24px) saturate(180%);

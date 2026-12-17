@@ -340,7 +340,7 @@ export default function About() {
                         </Col>
                       </Row>
 
-                      <Form.Item label="头像设置（支持选择内置矢量头像或粘贴图片 URL）">
+                      <Form.Item label="头像" extra="选一个内置头像，或在下面粘贴图片地址">
                         <div className="avatar-picker-row">
                           <Avatar
                             size={52}
@@ -396,12 +396,12 @@ export default function About() {
 
                       <Row gutter={[16, 0]}>
                         <Col xs={24} md={12}>
-                          <Form.Item label="技术栈（逗号分隔）" name="techStack">
+                          <Form.Item label="技术栈" name="techStack" extra="用逗号分隔">
                             <Input placeholder="React 19, Ant Design, Vite..." />
                           </Form.Item>
                         </Col>
                         <Col xs={24} md={12}>
-                          <Form.Item label="兴趣爱好（逗号分隔）" name="interests">
+                          <Form.Item label="兴趣爱好" name="interests" extra="用逗号分隔">
                             <Input placeholder="前端架构、摄影、读书..." />
                           </Form.Item>
                         </Col>

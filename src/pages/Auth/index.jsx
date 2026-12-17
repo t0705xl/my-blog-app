@@ -212,7 +212,8 @@ export default function Auth() {
                     </Form.Item>
 
                     <Form.Item
-                      label="显示昵称（选填）"
+                      label="昵称"
+                      extra="选填，会显示在你写的文章上"
                       name="nickname"
                       rules={[{ max: 20, message: '昵称最多 20 个字符' }]}
                     >

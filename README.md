@@ -33,6 +33,16 @@
 - **构建与 PWA**：Vite 8 + `vite-plugin-pwa`（Workbox 离线预缓存 + Web App Manifest）
 - **客户端持久化**：`localStorage`（登录态、用户资料、文章 CRUD、点赞、主题、草稿与搜索历史）
 
+### 界面设计：照片 + 液态玻璃
+
+- **每页一张题图**：首页高题图、内容页短题图、登录与 404 全屏；浅色用日落原图，暗色用同一张照片调出的夜色版，手机端用竖向裁切版（WebP，已加入 PWA 预缓存，离线也能显示）。
+- **液态玻璃只用在浮动的地方**：顶部三个导航胶囊、照片上的次要按钮、吸顶的编辑器工具栏、404 透镜。Chromium 下用 SVG `feDisplacementMap` 按元素尺寸生成边缘折射（`src/components/LiquidGlass`）；其他浏览器自动退回 `backdrop-filter` 磨砂，系统开启「减少透明度」时退成实底。
+- **内容一律放在实底面板上**：文章、表单、表格、图表都在从照片上升起的面板里，所有正文文字对比度 ≥ 4.5:1。
+- **强调色取自照片**：浅色 `#A34B17`（日落橙），暗色 `#F0A066`；图表分类色板以强调色为第一色，在亮/暗两种底色上都通过色觉障碍区分度校验。
+- 字体只用系统无衬线字体，不加载任何外部字体或图片。
+
+> 题图：Kenneth Thewissen / Unsplash（Unsplash License）
+
 ---
 
 ## 三、已完成的核心功能（基础 100 分）
@@ -82,7 +92,9 @@ my-blog-app/
 │   ├── components/
 │   │   ├── ArchiveItem/        # 归档时间轴单条文章组件
 │   │   ├── Footer/             # 页脚组件（含在线/离线状态指示）
-│   │   ├── Header/             # 响应式页眉（含主题切换、PWA安装与移动端抽屉）
+│   │   ├── Header/             # 悬浮液态玻璃导航胶囊（主题切换、PWA 安装、移动端抽屉）
+│   │   ├── LiquidGlass/        # 液态玻璃容器：按尺寸生成 SVG 折射贴图，非 Chromium 退回磨砂
+│   │   ├── PageHero/           # 每页顶部题图区（tall / short / full）
 │   │   ├── MarkdownEditor/     # 快捷工具栏 + 分栏实时预览 Markdown 编辑器
 │   │   ├── MarkdownRenderer/   # react-markdown + remark-gfm 富格式渲染器
 │   │   ├── PostCard/           # 首页文章卡片（含搜索高亮与正文命中预览）
@@ -103,7 +115,8 @@ my-blog-app/
 │   │   ├── avatar.js           # 内置 SVG 矢量头像预设与兜底生成
 │   │   ├── highlight.jsx       # 全文搜索高亮、摘要提取、目录解析工具
 │   │   └── storage.js          # localStorage 安全持久化封装
-│   ├── App.css                 # 双主题 CSS 变量、动效与响应式样式
+│   ├── assets/hero/            # 题图（日 / 夜 × 桌面 / 手机，WebP）
+│   ├── App.css                 # 双主题 CSS 变量、磨砂浮层、动效与响应式样式
 │   ├── App.jsx                 # 根组件、主题配置与路由表
 │   ├── index.css               # 全局基础重置样式
 │   └── main.jsx                # 入口文件与 PWA Service Worker 注册
