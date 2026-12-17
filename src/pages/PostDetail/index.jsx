@@ -1,43 +1,24 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import {
-  Breadcrumb,
-  Button,
-  Card,
-  Col,
-  Divider,
-  Popconfirm,
-  Result,
-  Row,
-  Space,
-  Tag,
-  Typography,
-  App as AntdApp,
-} from 'antd';
+import { Breadcrumb, Button, Card, Col, Popconfirm, Result, Row, App as AntdApp } from 'antd';
 import {
   ArrowLeftOutlined,
   ArrowRightOutlined,
-  CalendarOutlined,
-  ClockCircleOutlined,
   DeleteOutlined,
   EditOutlined,
-  EyeOutlined,
-  FolderOutlined,
   HeartFilled,
   HeartOutlined,
-  HomeOutlined,
   ShareAltOutlined,
-  UnorderedListOutlined,
-  UserOutlined,
 } from '@ant-design/icons';
 import MarkdownRenderer from '../../components/MarkdownRenderer';
 import { useAuth } from '../../context/AuthContext';
 import { useBlog } from '../../context/BlogContext';
 import { estimateReadingTime, extractHeadings, parseDateTime } from '../../utils/highlight';
-import './index.css';
 import PageHero from '../../components/PageHero';
+import './index.css';
 
-const { Title, Text } = Typography;
+// 标题滚到这条线以上即视为「正在读」
+const TOC_ACTIVE_LINE = 120;
 
 export default function PostDetail() {
   const { id } = useParams();
@@ -51,6 +32,7 @@ export default function PostDetail() {
   const postId = post?.id;
   const viewedRef = useRef(null);
   const [readProgress, setReadProgress] = useState(0);
+  const [activeHeadingId, setActiveHeadingId] = useState(null);
 
   // 每次进入新文章详情时记录一次阅读量（防 StrictMode 双触发）
   useEffect(() => {
@@ -67,11 +49,14 @@ export default function PostDetail() {
       const scrollTop = window.scrollY;
       const docHeight =
         document.documentElement.scrollHeight - document.documentElement.clientHeight;
-      if (docHeight <= 0) {
-        setReadProgress(0);
-        return;
-      }
-      setReadProgress(Math.min(100, Math.round((scrollTop / docHeight) * 100)));
+      setReadProgress(docHeight <= 0 ? 0 : Math.min(100, Math.round((scrollTop / docHeight) * 100)));
+
+      // 目录高亮：最后一个越过阅读线的小节标题
+      let current = null;
+      document.querySelectorAll('.markdown-body h2[id], .markdown-body h3[id]').forEach((el) => {
+        if (el.getBoundingClientRect().top <= TOC_ACTIVE_LINE) current = el.id;
+      });
+      setActiveHeadingId(current);
     };
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
@@ -141,89 +126,57 @@ export default function PostDetail() {
 
   return (
     <>
-      {/* 顶部细阅读进度条 */}
+      {/* 顶部 2px 阅读进度条 */}
       <div className="reading-progress-track" aria-hidden="true">
-        <div
-          className="reading-progress-fill"
-          style={{ width: `${readProgress}%` }}
-        />
+        <div className="reading-progress-fill" style={{ width: `${readProgress}%` }} />
       </div>
 
-      <PageHero size="short"></PageHero>
-      <div className="page-sheet">
-      <div className="page-container post-detail-page">
-        <div className="detail-top-bar">
+      <PageHero size="short">
+        <div className="detail-hero-bar on-photo">
           <Breadcrumb
             items={[
-              {
-                title: (
-                  <Link to="/">
-                    <HomeOutlined /> 首页
-                  </Link>
-                ),
-              },
+              { title: <Link to="/">首页</Link> },
               { title: post.category || '未分类' },
-              { title: '文章详情' },
+              { title: '正文' },
             ]}
           />
-
-          <Button
-            type="text"
-            icon={<ArrowLeftOutlined />}
-            onClick={() => navigate(-1)}
-          >
+          <Button type="text" icon={<ArrowLeftOutlined />} className="detail-back-btn" onClick={() => navigate(-1)}>
             返回上一页
           </Button>
         </div>
+      </PageHero>
 
-        <Row gutter={[24, 24]}>
-          <Col xs={24} lg={headings.length > 0 ? 18 : 24}>
-            <Card className="detail-article-card" variant="borderless">
-              {/* 文章头部元信息 */}
+      <div className="page-sheet">
+        <div className="page-container post-detail-page">
+          <Row gutter={[{ xs: 0, lg: 48 }, 32]}>
+            <Col xs={24} lg={headings.length > 0 ? 18 : 24}>
               <header className="detail-header">
-                <Space size={8} wrap style={{ marginBottom: 12 }}>
-                  <Tag color="cyan" icon={<FolderOutlined />} className="detail-cat-tag">
-                    {post.category || '未分类'}
-                  </Tag>
+                <div className="detail-tag-row">
+                  <span className="detail-cat">{post.category || '未分类'}</span>
                   {(post.tags || []).map((tag) => (
-                    <Tag key={tag} className="detail-sub-tag">
+                    <span key={tag} className="detail-sub-tag">
                       #{tag}
-                    </Tag>
+                    </span>
                   ))}
-                </Space>
+                </div>
 
-                <Title level={1} className="detail-title">
-                  {post.title}
-                </Title>
+                <h1 className="detail-title">{post.title}</h1>
 
                 <div className="detail-meta-row">
-                  <Space size={16} wrap className="detail-meta-items">
-                    <span>
-                      <UserOutlined /> {post.author}
-                    </span>
-                    <span>
-                      <CalendarOutlined /> 发布于 {post.date}
-                    </span>
-                    {post.updatedAt && (
-                      <Text type="secondary" style={{ fontSize: 13 }}>
-                        （更新于 {post.updatedAt}）
-                      </Text>
-                    )}
-                    <span>
-                      <ClockCircleOutlined /> 约 {readingMinutes} 分钟阅读
-                    </span>
-                    <span>
-                      <EyeOutlined /> {post.views || 0} 次浏览
-                    </span>
-                  </Space>
+                  <div className="detail-meta-items">
+                    <span className="detail-meta-author">{post.author}</span>
+                    <span aria-hidden="true">·</span>
+                    <time dateTime={post.date?.slice(0, 10)}>{post.date}</time>
+                    {post.updatedAt && <span>（{post.updatedAt} 改过）</span>}
+                    <span aria-hidden="true">·</span>
+                    <span>约 {readingMinutes} 分钟</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{post.views || 0} 次阅读</span>
+                  </div>
 
                   {manageable && (
-                    <Space size={8}>
-                      <Button
-                        size="small"
-                        icon={<EditOutlined />}
-                        onClick={() => navigate(`/edit/${post.id}`)}
-                      >
+                    <div className="detail-manage">
+                      <Button size="small" icon={<EditOutlined />} onClick={() => navigate(`/edit/${post.id}`)}>
                         编辑
                       </Button>
                       <Popconfirm
@@ -238,119 +191,97 @@ export default function PostDetail() {
                           删除
                         </Button>
                       </Popconfirm>
-                    </Space>
+                    </div>
                   )}
                 </div>
               </header>
 
-              {post.summary && (
-                <div className="detail-summary-box">
-                  <span className="detail-summary-label">摘要</span>
-                  <p>{post.summary}</p>
-                </div>
-              )}
-
-              <Divider style={{ margin: '20px 0 28px' }} />
+              {post.summary && <p className="detail-summary">{post.summary}</p>}
 
               {/* Markdown 富格式正文 */}
               <article className="detail-content-body">
                 <MarkdownRenderer content={post.content} />
               </article>
 
-              <Divider style={{ margin: '32px 0 20px' }} />
-
-              {/* 文末点赞、分享与操作条 */}
+              {/* 文末点赞与分享 */}
               <div className="detail-actions-footer">
-                <Space size={12} wrap>
+                <div className="detail-manage">
                   <Button
                     type={isLiked ? 'primary' : 'default'}
+                    shape="round"
                     icon={isLiked ? <HeartFilled /> : <HeartOutlined />}
                     onClick={handleLike}
                   >
-                    {isLiked ? '已点赞' : '点赞支持'} ({post.likes || 0})
+                    {isLiked ? '已点赞' : '点赞'} · {post.likes || 0}
                   </Button>
-                  <Button icon={<ShareAltOutlined />} onClick={handleShare}>
+                  <Button shape="round" icon={<ShareAltOutlined />} onClick={handleShare}>
                     复制链接
                   </Button>
-                </Space>
-
-                <Text type="secondary" style={{ fontSize: 12.5 }}>
-                  文章编号：{post.id}
-                </Text>
+                </div>
+                <span className="detail-post-id">编号 {post.id}</span>
               </div>
-            </Card>
 
-            {/* 上一篇 / 下一篇导航 */}
-            <div className="detail-prev-next">
-              {prevPost ? (
-                <Card
-                  hoverable
-                  size="small"
-                  className="nav-post-card"
-                  variant="borderless"
-                  onClick={() => navigate(`/post/${prevPost.id}`)}
-                >
-                  <div className="nav-post-dir">
-                    <ArrowLeftOutlined /> 上一篇
-                  </div>
-                  <div className="nav-post-title">{prevPost.title}</div>
-                </Card>
-              ) : (
-                <div />
-              )}
+              {/* 上一篇 / 下一篇导航 */}
+              <div className="detail-prev-next">
+                {prevPost ? (
+                  <Card
+                    hoverable
+                    size="small"
+                    className="nav-post-card"
+                    variant="borderless"
+                    onClick={() => navigate(`/post/${prevPost.id}`)}
+                  >
+                    <div className="nav-post-dir">
+                      <ArrowLeftOutlined /> 上一篇
+                    </div>
+                    <div className="nav-post-title">{prevPost.title}</div>
+                  </Card>
+                ) : (
+                  <div />
+                )}
 
-              {nextPost ? (
-                <Card
-                  hoverable
-                  size="small"
-                  className="nav-post-card align-right"
-                  variant="borderless"
-                  onClick={() => navigate(`/post/${nextPost.id}`)}
-                >
-                  <div className="nav-post-dir">
-                    下一篇 <ArrowRightOutlined />
-                  </div>
-                  <div className="nav-post-title">{nextPost.title}</div>
-                </Card>
-              ) : (
-                <div />
-              )}
-            </div>
-          </Col>
+                {nextPost ? (
+                  <Card
+                    hoverable
+                    size="small"
+                    className="nav-post-card align-right"
+                    variant="borderless"
+                    onClick={() => navigate(`/post/${nextPost.id}`)}
+                  >
+                    <div className="nav-post-dir">
+                      下一篇 <ArrowRightOutlined />
+                    </div>
+                    <div className="nav-post-title">{nextPost.title}</div>
+                  </Card>
+                ) : (
+                  <div />
+                )}
+              </div>
+            </Col>
 
-          {/* 右侧固定目录大纲 TOC */}
-          {headings.length > 0 && (
-            <Col xs={24} lg={6}>
-              <aside className="detail-toc-sticky">
-                <Card
-                  size="small"
-                  title={
-                    <Space size={6}>
-                      <UnorderedListOutlined />
-                      <span>文章目录</span>
-                    </Space>
-                  }
-                  className="detail-toc-card"
-                  variant="borderless"
-                >
+            {/* 右侧固定目录 */}
+            {headings.length > 0 && (
+              <Col xs={24} lg={6}>
+                <aside className="detail-toc-sticky">
+                  <h2 className="toc-heading">本文目录</h2>
                   <nav className="toc-list" aria-label="文章章节目录">
                     {headings.map((h) => (
                       <button
                         key={h.id}
                         type="button"
-                        className={`toc-link level-${h.level}`}
+                        className={`toc-link level-${h.level} ${activeHeadingId === h.id ? 'is-active' : ''}`}
+                        aria-current={activeHeadingId === h.id ? 'location' : undefined}
                         onClick={() => scrollToHeading(h.id)}
                       >
                         {h.text}
                       </button>
                     ))}
                   </nav>
-                </Card>
-              </aside>
-            </Col>
-          )}
-        </Row>
-      </div>
+                </aside>
+              </Col>
+            )}
+          </Row>
+        </div>
       </div>
     </>
   );

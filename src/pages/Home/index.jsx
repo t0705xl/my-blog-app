@@ -258,7 +258,7 @@ export default function Home() {
             )}
           </div>
 
-          <Row gutter={[48, 32]} className="home-main-row">
+          <Row gutter={[{ xs: 0, lg: 48 }, 32]} className="home-main-row">
             <Col xs={24} lg={17}>
               <div className="list-status-bar">
                 <h2 className="list-title">{keyword ? '搜索结果' : '全部文章'}</h2>
