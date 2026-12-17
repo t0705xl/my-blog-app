@@ -1,28 +1,21 @@
 .about-page {
-  padding-top: 24px;
+  padding-top: 28px;
 }
 
-.profile-sidebar-card,
-.about-main-card {
-  position: relative;
-  overflow: hidden;
-  border-radius: 18px !important;
-  background: var(--bg-surface) !important;
-  border: 1px solid var(--border-subtle) !important;
-  box-shadow: var(--shadow-sm);
+/* ===================== 左侧名片：实底，头像压在封面下沿 ===================== */
+.profile-sidebar-card.ant-card,
+.about-main-card.ant-card {
+  border-radius: 22px;
+  background: var(--bg-surface);
+  box-shadow: 0 0 0 1px var(--border-subtle);
 }
 
-.profile-sidebar-card::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 4px;
-  background: linear-gradient(90deg, var(--accent-primary), var(--accent-primary));
+.profile-sidebar-card.ant-card {
+  overflow: visible;
 }
 
-.profile-avatar-block h3 {
+.profile-sidebar-card .ant-card-body {
+  padding: 0 24px 24px;
 }
 
 .profile-avatar-block {
@@ -32,29 +25,90 @@
   text-align: center;
 }
 
-.profile-avatar-img {
-  border: 3px solid var(--accent-soft);
-  box-shadow: 0 6px 18px var(--accent-shadow);
+.profile-avatar-block .profile-avatar-img {
+  margin-top: -64px;
+  border: 4px solid var(--bg-surface);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18);
+  background: var(--bg-surface);
 }
 
-.profile-intro-text {
+.profile-name {
+  margin: 14px 0 4px;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.profile-handle-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
   font-size: 13.5px;
-  line-height: 1.7;
-  color: var(--text-secondary) !important;
-  margin-bottom: 16px !important;
+}
+
+.profile-handle {
+  color: var(--text-muted);
+}
+
+.profile-role-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: var(--bg-subtle);
+}
+
+.profile-role-badge.is-admin {
+  color: var(--accent-primary);
+  background: var(--accent-soft);
+}
+
+.profile-intro-text.ant-typography {
+  margin-bottom: 18px;
+  font-size: 14px;
+  line-height: 1.75;
+  color: var(--text-secondary);
 }
 
 .profile-stats-mini {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
+  margin: 22px 0 18px;
+  padding: 14px 0;
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
   text-align: center;
-  gap: 8px;
+}
+
+.profile-stats-mini .ant-statistic {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.profile-stats-mini .ant-statistic .ant-statistic-title {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.profile-stats-mini .ant-statistic .ant-statistic-content {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--text-primary);
 }
 
 .profile-meta-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 2px;
 }
 
 .profile-meta-item,
@@ -62,12 +116,15 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  padding: 7px 10px;
+  border-radius: 10px;
   font-size: 13.5px;
   color: var(--text-secondary);
   text-decoration: none;
-  padding: 6px 10px;
-  border-radius: 8px;
-  transition: background-color 0.18s ease, color 0.18s ease;
+  overflow-wrap: anywhere;
+  transition:
+    background-color 0.18s ease,
+    color 0.18s ease;
 }
 
 .profile-meta-link:hover {
@@ -75,16 +132,98 @@
   color: var(--accent-primary);
 }
 
-.profile-details-paragraph {
-  font-size: 14.5px;
-  line-height: 1.85;
-  color: var(--text-secondary) !important;
-  background: var(--bg-subtle);
-  padding: 14px 16px;
-  border-radius: 12px;
-  border: 1px solid var(--border-subtle);
+/* ===================== 右侧：受控 Tabs 改成分段控件样式 ===================== */
+.about-main-card .ant-card-body {
+  padding: 18px 22px 24px;
 }
 
+.about-tabs > .ant-tabs-nav {
+  margin-bottom: 22px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--bg-subtle);
+}
+
+.about-tabs > .ant-tabs-nav::before,
+.about-tabs > .ant-tabs-nav .ant-tabs-ink-bar {
+  display: none;
+}
+
+.about-tabs > .ant-tabs-nav .ant-tabs-nav-list {
+  flex: 1;
+}
+
+.about-tabs > .ant-tabs-nav .ant-tabs-tab {
+  flex: 1;
+  justify-content: center;
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: 10px;
+  font-size: 14px;
+  color: var(--text-secondary);
+  transition:
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.about-tabs > .ant-tabs-nav .ant-tabs-tab + .ant-tabs-tab {
+  margin: 0;
+}
+
+.about-tabs > .ant-tabs-nav .ant-tabs-tab:hover {
+  color: var(--text-primary);
+}
+
+.about-tabs > .ant-tabs-nav .ant-tabs-tab-active {
+  background: var(--bg-surface);
+  box-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.08),
+    0 0 0 1px var(--border-subtle);
+}
+
+.about-tabs > .ant-tabs-nav .ant-tabs-tab-active .ant-tabs-tab-btn {
+  color: var(--text-primary);
+  font-weight: 650;
+}
+
+/* 资料页内容 */
+.profile-detail-view h5.ant-typography {
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.profile-details-paragraph.ant-typography {
+  max-width: 40em;
+  font-size: 15px;
+  line-height: 1.85;
+  color: var(--text-primary);
+}
+
+.profile-descriptions {
+  margin-top: 18px;
+}
+
+.profile-descriptions .ant-descriptions-view {
+  border-radius: 12px;
+}
+
+.profile-descriptions .ant-descriptions-item-label {
+  color: var(--text-secondary);
+}
+
+/* 技术栈、兴趣：中性小标签（替换默认青色） */
+.profile-detail-view .ant-tag {
+  margin: 0;
+  border: 0;
+  border-radius: 999px;
+  padding: 2px 11px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  background: var(--bg-subtle);
+}
+
+/* 编辑资料：头像选择 */
 .avatar-picker-row {
   display: flex;
   align-items: center;
@@ -105,7 +244,9 @@
   border: 2px solid transparent;
   background: transparent;
   cursor: pointer;
-  transition: transform 0.18s ease, border-color 0.18s ease;
+  transition:
+    transform 0.18s ease,
+    border-color 0.18s ease;
 }
 
 .avatar-preset-btn:hover {
@@ -116,6 +257,7 @@
   border-color: var(--accent-primary);
 }
 
+/* 文章管理 */
 .about-posts-toolbar {
   display: flex;
   align-items: center;
@@ -126,10 +268,35 @@
 }
 
 .about-table-link {
-  font-weight: 500;
+  font-weight: 600;
   color: var(--text-primary);
 }
 
 .about-table-link:hover {
   color: var(--accent-primary);
+}
+
+@media (max-width: 991px) {
+  .about-page {
+    padding-top: 40px;
+  }
+}
+
+@media (max-width: 768px) {
+  .about-main-card .ant-card-body {
+    padding: 14px 14px 20px;
+  }
+
+  .about-tabs > .ant-tabs-nav .ant-tabs-tab {
+    padding: 7px 8px;
+    font-size: 13px;
+  }
+}
+
+.about-table-cat.ant-tag {
+  margin: 0;
+  border: 0;
+  border-radius: 999px;
+  color: var(--accent-primary);
+  background: var(--accent-soft);
 }

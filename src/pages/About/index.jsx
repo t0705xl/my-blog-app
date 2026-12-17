@@ -7,7 +7,6 @@ import {
   Card,
   Col,
   Descriptions,
-  Divider,
   Empty,
   Form,
   Input,
@@ -142,7 +141,7 @@ export default function About() {
       dataIndex: 'category',
       key: 'category',
       width: 110,
-      render: (cat) => <Tag color="cyan">{cat || '未分类'}</Tag>,
+      render: (cat) => <Tag className="about-table-cat">{cat || '未分类'}</Tag>,
     },
     ...(isAdmin
       ? [
@@ -204,38 +203,35 @@ export default function About() {
 
   return (
     <>
-      <PageHero size="short"><h1 className="page-hero-title on-photo">我的</h1></PageHero>
+      {/* 照片条作为个人主页封面，头像压在封面下沿 */}
+      <PageHero size="short" className="about-cover" />
       <div className="page-sheet">
     <div className="page-container about-page">
-      <Row gutter={[24, 24]}>
+      <Row gutter={[{ xs: 0, lg: 24 }, 24]}>
         {/* 左侧个人名片栏 */}
         <Col xs={24} lg={8}>
           <Card className="profile-sidebar-card" variant="borderless">
             <div className="profile-avatar-block">
               <Avatar
-                size={92}
+                size={104}
                 src={profile.avatar || FALLBACK_AVATAR}
                 icon={<UserOutlined />}
                 className="profile-avatar-img"
               />
-              <Title level={3} style={{ margin: '14px 0 4px' }}>
-                {profile.name}
-              </Title>
-              <Space size={6} style={{ marginBottom: 10 }}>
-                <Text type="secondary">@{currentUser?.username}</Text>
-                <Tag
-                  color={isAdmin ? 'gold' : 'cyan'}
-                  icon={isAdmin ? <CrownOutlined /> : <UserOutlined />}
-                  style={{ marginInlineEnd: 0 }}
-                >
-                  {isAdmin ? '管理员' : '普通作者'}
-                </Tag>
-              </Space>
+              <h1 className="profile-name">{profile.name}</h1>
+              <div className="profile-handle-row">
+                <span className="profile-handle">@{currentUser?.username}</span>
+                <span className={`profile-role-badge ${isAdmin ? 'is-admin' : ''}`}>
+                  {isAdmin ? <CrownOutlined /> : <UserOutlined />}
+                  {isAdmin ? '管理员' : '作者'}
+                </span>
+              </div>
               <Paragraph className="profile-intro-text">{profile.intro}</Paragraph>
 
               <Button
                 type={editing ? 'default' : 'primary'}
                 block
+                shape="round"
                 icon={<EditOutlined />}
                 onClick={() => {
                   if (!editing) {
@@ -250,15 +246,11 @@ export default function About() {
               </Button>
             </div>
 
-            <Divider style={{ margin: '20px 0' }} />
-
             <div className="profile-stats-mini">
-              <Statistic title="我的文章" value={myPosts.length} />
-              <Statistic title="获读次数" value={myTotalViews} />
-              <Statistic title="获赞总数" value={myTotalLikes} />
+              <Statistic title="篇文章" value={myPosts.length} />
+              <Statistic title="次阅读" value={myTotalViews} />
+              <Statistic title="个赞" value={myTotalLikes} />
             </div>
-
-            <Divider style={{ margin: '20px 0' }} />
 
             <div className="profile-meta-list">
               <div className="profile-meta-item">
@@ -306,6 +298,7 @@ export default function About() {
         <Col xs={24} lg={16}>
           <Card className="about-main-card" variant="borderless">
             <Tabs
+              className="about-tabs"
               activeKey={activeTab}
               onChange={setActiveTab}
               size="large"
@@ -469,7 +462,7 @@ export default function About() {
                         <Space size={[8, 8]} wrap>
                           {techChips.length > 0 ? (
                             techChips.map((chip) => (
-                              <Tag key={chip} color="cyan">
+                              <Tag key={chip}>
                                 {chip}
                               </Tag>
                             ))
