@@ -12,6 +12,8 @@ let filterSeq = 0;
 
 function canRefract() {
   if (typeof window === 'undefined' || !window.chrome) return false;
+  // iOS 上的 Chrome / Edge 是 WebKit 内核，可能带 window.chrome 却渲染不了 SVG 背景滤镜；UA 中须有 Chrome/ 版本号
+  if (!/Chrome\/\d/.test(navigator.userAgent || '')) return false;
   if (!window.CSS?.supports?.('backdrop-filter', 'blur(1px)')) return false;
   if (window.matchMedia?.('(prefers-reduced-transparency: reduce)').matches) return false;
   return true;
