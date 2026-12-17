@@ -1,65 +1,44 @@
 import { useNavigate } from 'react-router-dom';
-import { Card, Space, Tag, Typography } from 'antd';
-import {
-  ArrowRightOutlined,
-  CalendarOutlined,
-  ClockCircleOutlined,
-  EyeOutlined,
-  FolderOutlined,
-  HeartOutlined,
-  UserOutlined,
-} from '@ant-design/icons';
-import {
-  estimateReadingTime,
-  extractContentSnippet,
-  highlightText,
-} from '../../utils/highlight';
+import { Card, Tag, Typography } from 'antd';
+import { estimateReadingTime, extractContentSnippet, highlightText } from '../../utils/highlight';
 import './index.css';
 
 const { Paragraph } = Typography;
 
+function formatDate(dateStr) {
+  if (!dateStr) return '';
+  const [y, m, d] = dateStr.slice(0, 10).split('-').map(Number);
+  if (!y || !m || !d) return dateStr.slice(0, 10);
+  return y === new Date().getFullYear() ? `${m} 月 ${d} 日` : `${y} 年 ${m} 月 ${d} 日`;
+}
+
 /**
- * 文章卡片组件（基于 Ant Design Card）
- * 支持搜索关键词高亮、正文命中上下文预览、分类与标签快速筛选及悬停微动效
+ * 文章卡片（Ant Design Card）：细线分隔的列表行
+ * 支持搜索关键词高亮、正文命中上下文、分类与标签快速筛选
  */
-export default function PostCard({
-  post,
-  searchQuery = '',
-  index = 0,
-  onTagClick,
-  onCategoryClick,
-}) {
+export default function PostCard({ post, searchQuery = '', index = 0, onTagClick, onCategoryClick }) {
   const navigate = useNavigate();
   const readingMinutes = estimateReadingTime(post.content);
 
-  // 如果存在搜索词且标题/摘要未命中但正文命中，展示正文命中片段
+  // 标题、摘要没命中但正文命中时，展示正文命中片段
   const trimmedQuery = searchQuery.trim();
-  const contentMatchSnippet = trimmedQuery
-    ? extractContentSnippet(post.content, trimmedQuery, 125)
-    : null;
+  const contentMatchSnippet = trimmedQuery ? extractContentSnippet(post.content, trimmedQuery, 125) : null;
   const summaryContainsQuery =
     trimmedQuery &&
-    `${post.title} ${post.summary}`
-      .toLowerCase()
-      .includes(trimmedQuery.split(/\s+/)[0].toLowerCase());
-
-  const handleOpenDetail = () => {
-    navigate(`/post/${post.id}`);
-  };
+    `${post.title} ${post.summary}`.toLowerCase().includes(trimmedQuery.split(/\s+/)[0].toLowerCase());
 
   return (
     <Card
       hoverable
       className="post-card stagger-item"
       style={{ '--stagger-index': index }}
-      onClick={handleOpenDetail}
+      onClick={() => navigate(`/post/${post.id}`)}
       variant="borderless"
     >
-      <div className="post-card-top">
-        <Tag
-          color="cyan"
-          icon={<FolderOutlined />}
-          className="post-category-pill"
+      <div className="post-card-meta">
+        <button
+          type="button"
+          className="post-card-cat"
           onClick={(e) => {
             if (!onCategoryClick) return;
             e.stopPropagation();
@@ -67,16 +46,11 @@ export default function PostCard({
           }}
         >
           {post.category || '未分类'}
-        </Tag>
-
-        <Space size={14} className="post-card-meta-top">
-          <span>
-            <CalendarOutlined /> {post.date?.slice(0, 10)}
-          </span>
-          <span>
-            <ClockCircleOutlined /> 约 {readingMinutes} 分钟
-          </span>
-        </Space>
+        </button>
+        <span aria-hidden="true">·</span>
+        <time dateTime={post.date?.slice(0, 10)}>{formatDate(post.date)}</time>
+        <span aria-hidden="true">·</span>
+        <span>约 {readingMinutes} 分钟</span>
       </div>
 
       <h3 className="post-card-title">{highlightText(post.title, searchQuery)}</h3>
@@ -87,7 +61,7 @@ export default function PostCard({
 
       {trimmedQuery && !summaryContainsQuery && contentMatchSnippet && (
         <div className="post-content-hit">
-          <span className="post-content-hit-label">正文命中：</span>
+          <span className="post-content-hit-label">正文命中</span>
           <span>{highlightText(contentMatchSnippet, searchQuery)}</span>
         </div>
       )}
@@ -109,22 +83,12 @@ export default function PostCard({
           ))}
         </div>
 
-        <div className="post-card-bottom-row">
-          <Space size={14} className="post-card-stats">
-            <span>
-              <UserOutlined /> {highlightText(post.author, searchQuery)}
-            </span>
-            <span>
-              <EyeOutlined /> {post.views || 0}
-            </span>
-            <span>
-              <HeartOutlined /> {post.likes || 0}
-            </span>
-          </Space>
-
-          <span className="post-read-more">
-            阅读全文 <ArrowRightOutlined />
-          </span>
+        <div className="post-card-stats">
+          <span>{highlightText(post.author, searchQuery)}</span>
+          <span aria-hidden="true">·</span>
+          <span>{post.views || 0} 阅读</span>
+          <span aria-hidden="true">·</span>
+          <span>{post.likes || 0} 赞</span>
         </div>
       </div>
     </Card>
