@@ -1,0 +1,27 @@
+/* 液态玻璃：几乎透明的底色 + 四层内高光 + 外阴影。
+ * Chromium 上折射由 JS 写入 inline backdrop-filter；这里的 blur 是其他浏览器的磨砂回退。 */
+.liquid-glass {
+  position: relative;
+  isolation: isolate;
+  border-radius: 999px;
+  background-color: var(--glass-tint);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  backdrop-filter: blur(16px) saturate(180%);
+  box-shadow:
+    inset 1.5px 1.5px 0.5px -0.5px var(--glass-hl-1),
+    inset -1px -1px 0.5px -0.5px var(--glass-hl-2),
+    inset 0 0 0 1px var(--glass-ring),
+    inset 0 0 14px var(--glass-inner),
+    var(--glass-shadow);
+  transition:
+    background-color 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .liquid-glass {
+    background-color: var(--bg-surface);
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}

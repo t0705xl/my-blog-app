@@ -18,7 +18,7 @@
   bottom: 18px;
   width: 3px;
   border-radius: 0 4px 4px 0;
-  background: linear-gradient(180deg, var(--accent-primary), var(--seal-accent));
+  background: linear-gradient(180deg, var(--accent-primary), var(--accent-primary));
   opacity: 0;
   transform: scaleY(0.4);
   transition: opacity 0.25s ease, transform 0.25s ease;
@@ -59,7 +59,6 @@
 
 .post-card-title {
   margin: 0 0 10px;
-  font-family: var(--font-serif);
   font-size: 20px;
   font-weight: 700;
   letter-spacing: 0.015em;

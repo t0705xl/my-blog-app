@@ -1,0 +1,134 @@
+/**
+ * 液态玻璃折射 hook：Chromium 上按元素尺寸生成边缘位移贴图，写入 backdrop-filter: url(#filter)。
+ * 其他浏览器或「减少透明度」时什么都不做，交给 CSS 的普通磨砂回退。
+ */
+import { useLayoutEffect } from 'react';
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const MAP_CACHE_LIMIT = 48;
+const mapCache = new Map();
+let defsNode = null;
+let filterSeq = 0;
+
+function canRefract() {
+  if (typeof window === 'undefined' || !window.chrome) return false;
+  if (!window.CSS?.supports?.('backdrop-filter', 'blur(1px)')) return false;
+  if (window.matchMedia?.('(prefers-reduced-transparency: reduce)').matches) return false;
+  return true;
+}
+
+function getDefs() {
+  if (defsNode?.isConnected) return defsNode;
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('width', '0');
+  svg.setAttribute('height', '0');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.style.position = 'absolute';
+  svg.style.pointerEvents = 'none';
+  defsNode = document.createElementNS(SVG_NS, 'defs');
+  svg.appendChild(defsNode);
+  document.body.appendChild(svg);
+  return defsNode;
+}
+
+// 圆角矩形的有向距离场：内部为负
+function sdRoundRect(px, py, hw, hh, r) {
+  const qx = Math.abs(px) - (hw - r);
+  const qy = Math.abs(py) - (hh - r);
+  return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r;
+}
+
+// R/G 通道编码位移（128 为零）：边缘带内沿法线向内取样，强度 (1 - d/band)^2
+function buildMap(w, h, r, band) {
+  const key = `${w}x${h}r${r}b${band}`;
+  if (mapCache.has(key)) return mapCache.get(key);
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  const img = ctx.createImageData(w, h);
+  const data = img.data;
+  const hw = w / 2;
+  const hh = h / 2;
+  for (let y = 0; y < h; y += 1) {
+    for (let x = 0; x < w; x += 1) {
+      const px = x + 0.5 - hw;
+      const py = y + 0.5 - hh;
+      const inside = -sdRoundRect(px, py, hw, hh, r);
+      let dx = 0;
+      let dy = 0;
+      if (inside > 0 && inside < band) {
+        const gx = sdRoundRect(px + 1, py, hw, hh, r) - sdRoundRect(px - 1, py, hw, hh, r);
+        const gy = sdRoundRect(px, py + 1, hw, hh, r) - sdRoundRect(px, py - 1, hw, hh, r);
+        const len = Math.hypot(gx, gy) || 1;
+        const k = (1 - inside / band) ** 2;
+        dx = (-gx / len) * k;
+        dy = (-gy / len) * k;
+      }
+      const i = (y * w + x) * 4;
+      data[i] = 128 + dx * 127;
+      data[i + 1] = 128 + dy * 127;
+      data[i + 2] = 128;
+      data[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  const url = canvas.toDataURL();
+  if (mapCache.size >= MAP_CACHE_LIMIT) mapCache.delete(mapCache.keys().next().value);
+  mapCache.set(key, url);
+  return url;
+}
+
+export function useLiquidGlass(ref, { bezel = 18, scale = 34, blur = 1.5 } = {}) {
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || !canRefract()) return undefined;
+
+    filterSeq += 1;
+    const id = `liquid-glass-${filterSeq}`;
+    const filter = document.createElementNS(SVG_NS, 'filter');
+    const image = document.createElementNS(SVG_NS, 'feImage');
+    const displace = document.createElementNS(SVG_NS, 'feDisplacementMap');
+    filter.setAttribute('id', id);
+    filter.setAttribute('x', '0');
+    filter.setAttribute('y', '0');
+    filter.setAttribute('filterUnits', 'userSpaceOnUse');
+    filter.setAttribute('primitiveUnits', 'userSpaceOnUse');
+    filter.setAttribute('color-interpolation-filters', 'sRGB');
+    image.setAttribute('x', '0');
+    image.setAttribute('y', '0');
+    image.setAttribute('preserveAspectRatio', 'none');
+    image.setAttribute('result', 'map');
+    displace.setAttribute('in', 'SourceGraphic');
+    displace.setAttribute('in2', 'map');
+    displace.setAttribute('xChannelSelector', 'R');
+    displace.setAttribute('yChannelSelector', 'G');
+    filter.appendChild(image);
+    filter.appendChild(displace);
+    getDefs().appendChild(filter);
+
+    const apply = () => {
+      const w = el.offsetWidth;
+      const h = el.offsetHeight;
+      if (!w || !h) return;
+      const radius = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, w / 2, h / 2);
+      const band = Math.round(Math.min(bezel, h * 0.42, w * 0.42));
+      filter.setAttribute('width', String(w));
+      filter.setAttribute('height', String(h));
+      image.setAttribute('width', String(w));
+      image.setAttribute('height', String(h));
+      image.setAttribute('href', buildMap(w, h, radius, band));
+      displace.setAttribute('scale', String(scale));
+      el.style.backdropFilter = `url(#${id}) blur(${blur}px) saturate(185%)`;
+    };
+
+    apply();
+    const observer = new ResizeObserver(apply);
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      filter.remove();
+      el.style.backdropFilter = '';
+    };
+  }, [ref, bezel, scale, blur]);
+}

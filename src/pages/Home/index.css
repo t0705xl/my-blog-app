@@ -9,7 +9,7 @@
   gap: 28px;
   padding: 34px 38px;
   border-radius: 22px;
-  background: var(--hero-bg);
+  background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   box-shadow: var(--shadow-card);
   margin-bottom: 24px;
@@ -27,7 +27,7 @@
   background: linear-gradient(
     90deg,
     var(--accent-primary) 0%,
-    var(--seal-accent) 46%,
+    var(--accent-primary) 46%,
     transparent 100%
   );
   opacity: 0.85;
@@ -41,7 +41,7 @@
   width: 260px;
   height: 260px;
   border-radius: 50%;
-  background: radial-gradient(circle, var(--accent-glow) 0%, transparent 68%);
+  background: radial-gradient(circle, transparent 0%, transparent 68%);
   border: 1px dashed var(--accent-border);
   opacity: 0.55;
   pointer-events: none;
@@ -73,13 +73,12 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--seal-accent);
+  background: var(--accent-primary);
   display: inline-block;
 }
 
 .home-hero-title {
   margin: 0 0 12px !important;
-  font-family: var(--font-serif) !important;
   font-size: 30px !important;
   font-weight: 700 !important;
   letter-spacing: 0.02em;

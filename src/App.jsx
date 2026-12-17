@@ -93,7 +93,7 @@ function AppRoutes() {
         </div>
       </main>
       <Footer />
-      <FloatButton.BackTop tooltip="回到顶部" />
+      <FloatButton.BackTop tooltip="回到顶部" className="liquid-glass back-top-glass" />
     </div>
   );
 }
@@ -101,8 +101,12 @@ function AppRoutes() {
 /**
  * 根据全局 ThemeContext 动态配置 Ant Design 6 亮/暗算法与中文语言包
  */
+const FONT_STACK =
+  "-apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', 'MiSans', 'Noto Sans CJK SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif";
+
 function ThemedApp() {
   const { isDark } = useTheme();
+  const accent = isDark ? '#F0A066' : '#A34B17';
 
   return (
     <ConfigProvider
@@ -110,13 +114,23 @@ function ThemedApp() {
       theme={{
         algorithm: isDark ? theme.darkAlgorithm : theme.defaultAlgorithm,
         token: {
-          colorPrimary: isDark ? '#2DD4BF' : '#0F6B63',
-          colorInfo: isDark ? '#38BDF8' : '#0284C7',
-          borderRadius: 10,
-          colorBgBase: isDark ? '#0C1016' : '#FFFDF9',
-          colorBgContainer: isDark ? '#131A23' : '#FFFDF9',
-          fontFamily:
-            "'Inter', -apple-system, BlinkMacSystemFont, 'Noto Sans CJK SC', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif",
+          colorPrimary: accent,
+          colorInfo: accent,
+          colorLink: accent,
+          borderRadius: 12,
+          colorBgBase: isDark ? '#0F1012' : '#F5F3EE',
+          colorBgContainer: isDark ? '#18191C' : '#FFFFFF',
+          colorBgElevated: isDark ? '#1F2024' : '#FFFFFF',
+          // 暗色下强调色偏亮，主按钮文字改用深墨色才能达到 AA 对比度
+          colorTextLightSolid: isDark ? '#1A1208' : '#FFFFFF',
+          fontFamily: FONT_STACK,
+        },
+        components: {
+          Button: { primaryShadow: 'none', defaultShadow: 'none', dangerShadow: 'none' },
+          Tabs: { itemSelectedColor: accent, inkBarColor: accent, itemHoverColor: accent },
+          Tooltip: { colorTextLightSolid: '#FFFFFF' },
+          Avatar: { colorTextLightSolid: '#FFFFFF' },
+          Badge: { colorTextLightSolid: '#FFFFFF' },
         },
       }}
     >

@@ -1,87 +1,102 @@
 /* =====================================================================
- * 拾光博客全局设计令牌（浅色 / 暗色双主题 CSS 变量 + 响应式布局 + 动效）
+ * 拾光博客全局设计令牌（液态玻璃 · 浅色 / 暗色）+ 布局壳体 + 动效
+ * 强调色「暮光橙」取自题图里的落日；全站只有这一个强调色。
  * ===================================================================== */
 
 :root {
-  --header-height: 66px;
+  --header-height: 70px; /* 胶囊 46px + 上下各 12px */
   --max-width: 1180px;
-  --font-serif: 'Noto Serif SC', 'Noto Serif CJK SC', 'Source Han Serif SC',
-    'Songti SC', 'STSong', Georgia, serif;
-  --font-mono: 'JetBrains Mono', 'Fira Code', 'Noto Sans Mono CJK SC',
-    'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+  --font-sans: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', 'MiSans',
+    'Noto Sans CJK SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', 'Noto Sans Mono CJK SC', 'SFMono-Regular', Consolas,
+    'Liberation Mono', Menlo, monospace;
+  --sheet-radius: 28px;
 
-  /* 浅色主题调色板（宣纸松烟 × 东方刊物美学） */
-  --bg-page: #f5f1e8;
-  --bg-surface: #fffdf9;
-  --bg-subtle: #f3eee4;
-  --bg-preview: #fcfaf4;
-  --bg-hover: rgba(28, 25, 23, 0.045);
-  --bg-header: rgba(255, 253, 249, 0.86);
-  --bg-code-inline: rgba(15, 107, 99, 0.09);
-  --bg-code-block: #141b24;
-  --bg-code-header: #1d2733;
-  --text-code: #e7edf3;
+  --bg-page: #f5f3ee;
+  --bg-surface: #ffffff;
+  --bg-subtle: #efece5;
+  --bg-preview: #ffffff;
+  --bg-hover: rgba(28, 27, 25, 0.045);
+  --bg-header: rgba(255, 255, 255, 0.72);
+  --bg-code-inline: rgba(163, 75, 23, 0.09);
+  --bg-code-block: #16181c;
+  --bg-code-header: #1f2227;
+  --text-code: #e6e2db;
 
-  --text-primary: #1c1917;
-  --text-secondary: #44403c;
-  --text-muted: #78716c;
+  --text-primary: #1c1b19;
+  --text-secondary: #57534d;
+  --text-muted: #6e6a63;
+  --text-on-photo: #ffffff;
 
-  --accent-primary: #0f6b63;
-  --accent-secondary: #158f84;
-  --accent-soft: rgba(15, 107, 99, 0.1);
-  --accent-border: rgba(15, 107, 99, 0.36);
-  --accent-glow: rgba(15, 107, 99, 0.14);
-  --accent-shadow: rgba(15, 107, 99, 0.2);
+  --accent-primary: #a34b17;
+  --accent-secondary: #8a3e12;
+  --accent-ink: #ffffff;
+  --accent-soft: rgba(163, 75, 23, 0.09);
+  --accent-border: rgba(163, 75, 23, 0.35);
+  --accent-shadow: rgba(163, 75, 23, 0.18);
+  --highlight-bg: #f6dcc4;
 
-  /* 朱砂琥珀印章点缀色 */
-  --seal-accent: #c2593f;
-  --seal-soft: rgba(194, 89, 63, 0.11);
+  --border-subtle: rgba(28, 27, 25, 0.09);
+  --border-strong: rgba(28, 27, 25, 0.18);
 
-  --hero-bg: linear-gradient(135deg, #fffdf9 0%, #f8f4ea 58%, #eef6f4 100%);
+  --shadow-sm: 0 1px 2px rgba(28, 27, 25, 0.04);
+  --shadow-card: 0 10px 30px rgba(28, 27, 25, 0.06);
+  --shadow-hover: 0 12px 32px rgba(28, 27, 25, 0.08);
 
-  --border-subtle: rgba(41, 37, 36, 0.09);
-  --border-strong: rgba(41, 37, 36, 0.18);
+  /* 玻璃 */
+  --glass-tint: rgba(255, 255, 255, 0.22);
+  --glass-tint-strong: rgba(255, 255, 255, 0.62);
+  --glass-hl-1: rgba(255, 255, 255, 0.95);
+  --glass-hl-2: rgba(255, 255, 255, 0.55);
+  --glass-ring: rgba(255, 255, 255, 0.28);
+  --glass-inner: rgba(255, 255, 255, 0.18);
+  --glass-shadow: 0 8px 26px rgba(0, 0, 0, 0.14);
+  --frost-bg: rgba(255, 255, 255, 0.74);
 
-  --shadow-sm: 0 2px 10px rgba(28, 25, 23, 0.045);
-  --shadow-card: 0 10px 30px rgba(28, 25, 23, 0.07);
-  --shadow-hover: 0 14px 32px rgba(15, 107, 99, 0.11);
+  /* Logo 印章 */
+  --logo-bg: #1c1b19;
+  --logo-fg: #f5f3ee;
 }
 
 :root[data-theme='dark'] {
-  /* 暗色主题调色板（砚台星辉 × 柔亮青碧） */
-  --bg-page: #0c1016;
-  --bg-surface: #131a23;
-  --bg-subtle: #192330;
-  --bg-preview: #101720;
-  --bg-hover: rgba(203, 213, 225, 0.08);
-  --bg-header: rgba(12, 16, 22, 0.86);
-  --bg-code-inline: rgba(45, 212, 191, 0.14);
-  --bg-code-block: #090d13;
-  --bg-code-header: #121a25;
-  --text-code: #e2e8f0;
+  --bg-page: #0f1012;
+  --bg-surface: #18191c;
+  --bg-subtle: #1f2024;
+  --bg-preview: #18191c;
+  --bg-hover: rgba(255, 255, 255, 0.06);
+  --bg-header: rgba(30, 31, 34, 0.72);
+  --bg-code-inline: rgba(240, 160, 102, 0.14);
 
-  --text-primary: #f3f1ec;
-  --text-secondary: #cbd5e1;
-  --text-muted: #94a3b8;
+  --text-primary: #f1efea;
+  --text-secondary: #b4b0a9;
+  --text-muted: #8a867f;
 
-  --accent-primary: #2dd4bf;
-  --accent-secondary: #14b8a6;
-  --accent-soft: rgba(45, 212, 191, 0.14);
-  --accent-border: rgba(45, 212, 191, 0.42);
-  --accent-glow: rgba(45, 212, 191, 0.16);
-  --accent-shadow: rgba(20, 184, 166, 0.25);
+  --accent-primary: #f0a066;
+  --accent-secondary: #f4b585;
+  --accent-ink: #1a1208;
+  --accent-soft: rgba(240, 160, 102, 0.13);
+  --accent-border: rgba(240, 160, 102, 0.4);
+  --accent-shadow: rgba(0, 0, 0, 0.3);
+  --highlight-bg: #5a3a20;
 
-  --seal-accent: #f59e0b;
-  --seal-soft: rgba(245, 158, 11, 0.16);
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
 
-  --hero-bg: linear-gradient(135deg, #131a23 0%, #14222b 60%, #1a2128 100%);
-
-  --border-subtle: rgba(148, 163, 184, 0.14);
-  --border-strong: rgba(148, 163, 184, 0.26);
-
-  --shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.28);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
   --shadow-card: 0 12px 32px rgba(0, 0, 0, 0.4);
-  --shadow-hover: 0 16px 36px rgba(0, 0, 0, 0.48);
+  --shadow-hover: 0 14px 36px rgba(0, 0, 0, 0.45);
+
+  --glass-tint: rgba(28, 28, 32, 0.28);
+  --glass-tint-strong: rgba(24, 25, 28, 0.62);
+  --glass-hl-1: rgba(255, 255, 255, 0.5);
+  --glass-hl-2: rgba(255, 255, 255, 0.22);
+  --glass-ring: rgba(255, 255, 255, 0.1);
+  --glass-inner: rgba(255, 255, 255, 0.05);
+  --glass-shadow: 0 8px 26px rgba(0, 0, 0, 0.4);
+  --frost-bg: rgba(30, 31, 34, 0.74);
+
+  --logo-bg: #f1efea;
+  --logo-fg: #1c1b19;
 }
 
 /* 主应用壳体 */
@@ -102,12 +117,29 @@
   padding: 20px 24px 32px;
 }
 
-/* 路由页面切换过渡动画 */
+/* 路由页面切换：淡入上移 */
 .route-transition {
   animation: pageFadeSlideUp 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes pageFadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* 列表交错入场 */
+.stagger-item {
+  animation: cardStaggerIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--stagger-index, 0) * 50ms);
+}
+
+@keyframes cardStaggerIn {
   from {
     opacity: 0;
     transform: translateY(10px);
@@ -118,35 +150,47 @@
   }
 }
 
-/* 卡片列表交错入场动效 */
-.stagger-item {
-  animation: cardStaggerIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
-  animation-delay: calc(var(--stagger-index, 0) * 55ms);
-}
-
-@keyframes cardStaggerIn {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
 /* 全文搜索命中高亮 */
 .search-highlight {
-  background: rgba(245, 158, 11, 0.28);
-  color: inherit;
-  padding: 0 3px;
-  border-radius: 4px;
+  background: var(--highlight-bg);
+  color: var(--text-primary);
+  padding: 0 2px;
+  border-radius: 3px;
   font-weight: 600;
 }
 
-:root[data-theme='dark'] .search-highlight {
-  background: rgba(251, 191, 36, 0.3);
-  color: #fef3c7;
+/* 磨砂弹出层：下拉、选择器、气泡确认、抽屉、全局提示 */
+.frost-glass,
+.ant-dropdown .ant-dropdown-menu,
+.ant-select-dropdown,
+.ant-popover .ant-popover-inner,
+.ant-drawer .ant-drawer-content,
+.ant-message .ant-message-notice-content {
+  background-color: var(--frost-bg) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+}
+
+.ant-popover .ant-popover-arrow::before {
+  background-color: var(--frost-bg);
+}
+
+/* 回到顶部：液态玻璃圆钮（折射由 CSS 回退提供） */
+.back-top-glass.ant-float-btn {
+  border-radius: 50%;
+  box-shadow:
+    inset 1.5px 1.5px 0.5px -0.5px var(--glass-hl-1),
+    inset -1px -1px 0.5px -0.5px var(--glass-hl-2),
+    inset 0 0 0 1px var(--glass-ring),
+    var(--glass-shadow);
+}
+
+.back-top-glass.ant-float-btn .ant-float-btn-body {
+  background: transparent;
+}
+
+.back-top-glass.ant-float-btn .ant-float-btn-icon {
+  color: var(--text-primary);
 }
 
 /* 响应式容器内边距 */

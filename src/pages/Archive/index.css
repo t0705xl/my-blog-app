@@ -56,7 +56,6 @@
 }
 
 .archive-year-num {
-  font-family: var(--font-serif);
   font-size: 27px;
   font-weight: 800;
   color: var(--text-primary);

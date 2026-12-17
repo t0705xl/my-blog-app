@@ -25,7 +25,6 @@
 
 .markdown-body h1,
 .markdown-body h2 {
-  font-family: var(--font-serif);
   letter-spacing: 0.015em;
 }
 
