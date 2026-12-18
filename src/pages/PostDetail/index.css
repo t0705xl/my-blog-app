@@ -80,6 +80,20 @@
   color: var(--text-muted);
 }
 
+.detail-filter-link {
+  text-decoration: none;
+  transition: opacity 0.16s ease, color 0.16s ease;
+}
+
+.detail-filter-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.detail-sub-tag.detail-filter-link:hover {
+  color: var(--accent-primary);
+}
+
 .detail-title {
   margin: 0 0 14px;
   font-size: 32px;

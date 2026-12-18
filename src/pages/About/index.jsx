@@ -43,6 +43,7 @@ import PageHero from '../../components/PageHero';
 
 const { Title, Paragraph, Text } = Typography;
 
+/** 将中英文逗号/顿号/分号分隔的技术栈或兴趣字符串拆分为标签数组 */
 function splitChips(str = '') {
   return String(str)
     .split(/[,，、;；]/)
@@ -50,6 +51,11 @@ function splitChips(str = '') {
     .filter((s) => s && s !== '暂无');
 }
 
+/**
+ * 个人中心（“我的”）页面（受 PrivateRoute 保护）
+ * - 左侧展示个人名片、核心数据统计与社交外链
+ * - 右侧受控 Tabs 集成：个人资料展示/编辑表单、文章管理表格、角色权限与演示数据重置
+ */
 export default function About() {
   const navigate = useNavigate();
   const { message } = AntdApp.useApp();
@@ -71,22 +77,20 @@ export default function About() {
 
   const avatarPreviewUrl = watchedAvatar || profile.avatar || FALLBACK_AVATAR;
 
+  // 进入编辑态时将最新资料同步回表单字段
   useEffect(() => {
     if (editing) {
       form.setFieldsValue(profile);
     }
   }, [profile, form, editing]);
 
-  // 当前用户发布的文章 & 当前用户有权管理的文章（管理员可见全站文章）
+  // 当前用户本人发布的文章（优先按 authorId 精确归属）及有权管理的文章集合（管理员可见全站文章）
   const myPosts = useMemo(
     () =>
-      posts.filter(
-        (p) =>
-          p.authorId === currentUser?.id ||
-          p.author === currentUser?.username ||
-          p.author === profile.name
+      posts.filter((p) =>
+        p.authorId ? p.authorId === currentUser?.id : p.author === currentUser?.username
       ),
-    [posts, currentUser, profile.name]
+    [posts, currentUser]
   );
 
   const manageablePosts = useMemo(
@@ -94,6 +98,7 @@ export default function About() {
     [posts, canManagePost]
   );
 
+  // 汇总当前作者名下文章的累计阅读量与获赞数
   const myTotalViews = useMemo(
     () => myPosts.reduce((sum, p) => sum + (p.views || 0), 0),
     [myPosts]
@@ -103,6 +108,7 @@ export default function About() {
     [myPosts]
   );
 
+  /** 保存个人资料修改；若昵称有变则同步刷新该作者名下所有文章的署名 */
   const handleSaveProfile = (values) => {
     const res = updateProfile(values);
     if (!res.ok) {
@@ -116,6 +122,7 @@ export default function About() {
     message.success('个人信息已更新并保存到本地存储！');
   };
 
+  /** 一键恢复全站文章与预设账号至初始演示数据 */
   const handleResetDemoData = () => {
     resetPosts();
     resetUsers();
@@ -125,6 +132,7 @@ export default function About() {
   const techChips = splitChips(profile.techStack);
   const interestChips = splitChips(profile.interests);
 
+  // 文章管理表格列配置（管理员额外展示作者列）
   const postColumns = [
     {
       title: '文章标题',

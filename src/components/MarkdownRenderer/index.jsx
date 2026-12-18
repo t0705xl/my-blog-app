@@ -6,6 +6,7 @@ import { CheckOutlined, CopyOutlined } from '@ant-design/icons';
 import { buildHeadingId } from '../../utils/highlight';
 import './index.css';
 
+/** 递归提取 React 子节点中的纯文本，用于生成与 TOC 一致的标题锚点 ID */
 function extractTextFromChildren(node) {
   if (typeof node === 'string' || typeof node === 'number') return String(node);
   if (Array.isArray(node)) return node.map(extractTextFromChildren).join('');
@@ -15,6 +16,7 @@ function extractTextFromChildren(node) {
   return '';
 }
 
+/** 定制代码块渲染器：统一深色代码区、展示语言标识并提供一键复制反馈 */
 function CodeBlock({ className, children }) {
   const [copied, setCopied] = useState(false);
   const match = /language-([\w-]+)/.exec(className || '');
@@ -54,6 +56,7 @@ function CodeBlock({ className, children }) {
   );
 }
 
+// 映射 react-markdown 节点：为 h2/h3 注入目录锚点、外链安全新开页、表格包裹横向滚动容器
 const MARKDOWN_COMPONENTS = {
   h2({ children, ...props }) {
     const id = buildHeadingId(2, extractTextFromChildren(children));

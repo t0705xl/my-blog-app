@@ -7,8 +7,17 @@ function encodeSvg(svg) {
   return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg.trim())}`;
 }
 
-export function createLetterAvatar(label = '博', bgFrom = '#0D9488', bgTo = '#0F766E') {
-  const char = (label || '博').trim().slice(0, 1).toUpperCase();
+/** 对嵌入 SVG 文本的特殊 XML 字符进行实体转义，防止异常昵称破坏图片渲染 */
+function escapeXml(text) {
+  return String(text).replace(/[&<>"']/g, (ch) => {
+    const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' };
+    return map[ch];
+  });
+}
+
+/** 根据首字符和渐变色生成离线可用的矢量圆形头像 */
+export function createLetterAvatar(label = '博', bgFrom = '#C86428', bgTo = '#A34B17') {
+  const char = escapeXml((label || '博').trim().slice(0, 1).toUpperCase());
   return encodeSvg(`
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
       <defs>

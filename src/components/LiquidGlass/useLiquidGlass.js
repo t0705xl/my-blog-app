@@ -10,13 +10,16 @@ const mapCache = new Map();
 let defsNode = null;
 let filterSeq = 0;
 
-function canRefract() {
+function supportsRefractEnv() {
   if (typeof window === 'undefined' || !window.chrome) return false;
   // iOS 上的 Chrome / Edge 是 WebKit 内核，可能带 window.chrome 却渲染不了 SVG 背景滤镜；UA 中须有 Chrome/ 版本号
   if (!/Chrome\/\d/.test(navigator.userAgent || '')) return false;
   if (!window.CSS?.supports?.('backdrop-filter', 'blur(1px)')) return false;
-  if (window.matchMedia?.('(prefers-reduced-transparency: reduce)').matches) return false;
   return true;
+}
+
+function isReducedTransparency() {
+  return Boolean(window.matchMedia?.('(prefers-reduced-transparency: reduce)').matches);
 }
 
 function getDefs() {
@@ -84,53 +87,81 @@ function buildMap(w, h, r, band) {
 export function useLiquidGlass(ref, { bezel = 18, scale = 34, blur = 1.5 } = {}) {
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el || !canRefract()) return undefined;
+    if (!el || !supportsRefractEnv()) return undefined;
 
-    filterSeq += 1;
-    const id = `liquid-glass-${filterSeq}`;
-    const filter = document.createElementNS(SVG_NS, 'filter');
-    const image = document.createElementNS(SVG_NS, 'feImage');
-    const displace = document.createElementNS(SVG_NS, 'feDisplacementMap');
-    filter.setAttribute('id', id);
-    filter.setAttribute('x', '0');
-    filter.setAttribute('y', '0');
-    filter.setAttribute('filterUnits', 'userSpaceOnUse');
-    filter.setAttribute('primitiveUnits', 'userSpaceOnUse');
-    filter.setAttribute('color-interpolation-filters', 'sRGB');
-    image.setAttribute('x', '0');
-    image.setAttribute('y', '0');
-    image.setAttribute('preserveAspectRatio', 'none');
-    image.setAttribute('result', 'map');
-    displace.setAttribute('in', 'SourceGraphic');
-    displace.setAttribute('in2', 'map');
-    displace.setAttribute('xChannelSelector', 'R');
-    displace.setAttribute('yChannelSelector', 'G');
-    filter.appendChild(image);
-    filter.appendChild(displace);
-    getDefs().appendChild(filter);
+    let filter = null;
+    let observer = null;
 
-    const apply = () => {
-      const w = el.offsetWidth;
-      const h = el.offsetHeight;
-      if (!w || !h) return;
-      const radius = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, w / 2, h / 2);
-      const band = Math.round(Math.min(bezel, h * 0.42, w * 0.42));
-      filter.setAttribute('width', String(w));
-      filter.setAttribute('height', String(h));
-      image.setAttribute('width', String(w));
-      image.setAttribute('height', String(h));
-      image.setAttribute('href', buildMap(w, h, radius, band));
-      displace.setAttribute('scale', String(scale));
-      el.style.backdropFilter = `url(#${id}) blur(${blur}px) saturate(185%)`;
+    const teardown = () => {
+      if (observer) {
+        observer.disconnect();
+        observer = null;
+      }
+      if (filter) {
+        filter.remove();
+        filter = null;
+      }
+      el.style.backdropFilter = '';
     };
 
-    apply();
-    const observer = new ResizeObserver(apply);
-    observer.observe(el);
+    const setup = () => {
+      teardown();
+      if (isReducedTransparency()) return;
+
+      filterSeq += 1;
+      const id = `liquid-glass-${filterSeq}`;
+      filter = document.createElementNS(SVG_NS, 'filter');
+      const image = document.createElementNS(SVG_NS, 'feImage');
+      const displace = document.createElementNS(SVG_NS, 'feDisplacementMap');
+      filter.setAttribute('id', id);
+      filter.setAttribute('x', '0');
+      filter.setAttribute('y', '0');
+      filter.setAttribute('filterUnits', 'userSpaceOnUse');
+      filter.setAttribute('primitiveUnits', 'userSpaceOnUse');
+      filter.setAttribute('color-interpolation-filters', 'sRGB');
+      image.setAttribute('x', '0');
+      image.setAttribute('y', '0');
+      image.setAttribute('preserveAspectRatio', 'none');
+      image.setAttribute('result', 'map');
+      displace.setAttribute('in', 'SourceGraphic');
+      displace.setAttribute('in2', 'map');
+      displace.setAttribute('xChannelSelector', 'R');
+      displace.setAttribute('yChannelSelector', 'G');
+      filter.appendChild(image);
+      filter.appendChild(displace);
+      getDefs().appendChild(filter);
+
+      const apply = () => {
+        if (!filter) return;
+        const w = el.offsetWidth;
+        const h = el.offsetHeight;
+        if (!w || !h) return;
+        const radius = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, w / 2, h / 2);
+        const band = Math.round(Math.min(bezel, h * 0.42, w * 0.42));
+        filter.setAttribute('width', String(w));
+        filter.setAttribute('height', String(h));
+        image.setAttribute('width', String(w));
+        image.setAttribute('height', String(h));
+        image.setAttribute('href', buildMap(w, h, radius, band));
+        displace.setAttribute('scale', String(scale));
+        el.style.backdropFilter = `url(#${id}) blur(${blur}px) saturate(185%)`;
+      };
+
+      apply();
+      observer = new ResizeObserver(apply);
+      observer.observe(el);
+    };
+
+    setup();
+
+    // 动态响应系统「减少透明度」无障碍设置切换
+    const mql = window.matchMedia?.('(prefers-reduced-transparency: reduce)');
+    const onPrefChange = () => setup();
+    mql?.addEventListener?.('change', onPrefChange);
+
     return () => {
-      observer.disconnect();
-      filter.remove();
-      el.style.backdropFilter = '';
+      mql?.removeEventListener?.('change', onPrefChange);
+      teardown();
     };
   }, [ref, bezel, scale, blur]);
 }

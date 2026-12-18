@@ -13,7 +13,8 @@ const BlogContext = createContext(null);
 export function BlogProvider({ children }) {
   const [posts, setPosts] = useState(() => {
     const stored = readStorage(STORAGE_KEYS.POSTS, null);
-    if (Array.isArray(stored) && stored.length > 0) return stored;
+    // 仅在首次访问（无缓存）时灌入初始演示数据；允许用户清空列表后刷新保持空状态
+    if (Array.isArray(stored)) return stored;
     writeStorage(STORAGE_KEYS.POSTS, initialPosts);
     return initialPosts;
   });
@@ -64,26 +65,27 @@ export function BlogProvider({ children }) {
   /**
    * 编辑更新文章
    */
-  const updatePost = useCallback((id, updates) => {
-    let updatedItem = null;
-    setPosts((prev) =>
-      prev.map((post) => {
-        if (String(post.id) !== String(id)) return post;
-        const nextSummary =
-          (updates.summary || '').trim() ||
-          `${stripMarkdown(updates.content ?? post.content).slice(0, 120)}...`;
-        updatedItem = {
-          ...post,
-          ...updates,
-          title: (updates.title ?? post.title).trim(),
-          summary: nextSummary,
-          updatedAt: formatDateTime(),
-        };
-        return updatedItem;
-      })
-    );
-    return updatedItem;
-  }, []);
+  const updatePost = useCallback(
+    (id, updates) => {
+      const target = posts.find((post) => String(post.id) === String(id));
+      if (!target) return null;
+      const nextSummary =
+        (updates.summary || '').trim() ||
+        `${stripMarkdown(updates.content ?? target.content).slice(0, 120)}...`;
+      const updatedItem = {
+        ...target,
+        ...updates,
+        title: (updates.title ?? target.title).trim(),
+        summary: nextSummary,
+        updatedAt: formatDateTime(),
+      };
+      setPosts((prev) =>
+        prev.map((post) => (String(post.id) === String(id) ? updatedItem : post))
+      );
+      return updatedItem;
+    },
+    [posts]
+  );
 
   /**
    * 删除文章

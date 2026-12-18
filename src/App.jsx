@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { HashRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { App as AntdApp, ConfigProvider, FloatButton, Spin, theme } from 'antd';
 import zhCN from 'antd/locale/zh_CN';
@@ -34,6 +34,18 @@ function PageFallback() {
   );
 }
 
+// 按路径映射页面默认标题（文章详情页由 PostDetail 按文章标题进一步覆盖）
+function resolvePageTitle(pathname) {
+  if (pathname === '/') return '拾光博客 · ShiGuang Notes';
+  if (pathname === '/archive') return '归档与统计 · 拾光博客';
+  if (pathname === '/write') return '写文章 · 拾光博客';
+  if (pathname.startsWith('/edit/')) return '编辑文章 · 拾光博客';
+  if (pathname === '/about') return '个人中心 · 拾光博客';
+  if (pathname === '/auth') return '登录与注册 · 拾光博客';
+  if (pathname.startsWith('/post/')) return '文章详情 · 拾光博客';
+  return '页面未找到 · 拾光博客';
+}
+
 /**
  * 路由视图与页面入场动效容器
  * 权限策略：
@@ -42,6 +54,12 @@ function PageFallback() {
  */
 function AppRoutes() {
   const location = useLocation();
+
+  // 切换路由时自动回到页面顶部并同步浏览器标签标题
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    document.title = resolvePageTitle(location.pathname);
+  }, [location.pathname]);
 
   return (
     <div className="app-shell">

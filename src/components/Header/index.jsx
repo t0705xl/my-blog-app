@@ -31,6 +31,7 @@ const NAV_ITEMS = [
 // 胶囊下沿（距顶 12px + 高 46px）再留 4px：内容面板升到这里时，导航切换为「浮在内容上」的样式
 const CAPSULE_BOTTOM = 62;
 
+/** 拾光印章矢量图标（页眉品牌、抽屉标题与页脚复用） */
 export function SealMark({ className = '' }) {
   return (
     <svg className={`site-brand-mark ${className}`.trim()} viewBox={SEAL_VIEWBOX} aria-hidden="true">
@@ -40,6 +41,11 @@ export function SealMark({ className = '' }) {
   );
 }
 
+/**
+ * 全站悬浮液态玻璃页眉
+ * - 桌面端呈三枚独立液态玻璃胶囊（品牌 / 滑动透镜主导航 / 主题与用户工具区）
+ * - 移动端自动切换为磨砂侧滑抽屉，并集成 PWA 一键安装入口
+ */
 export default function Header() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -132,7 +138,11 @@ export default function Header() {
     navigate('/');
   };
 
-  const displayName = currentUser?.profile?.name || currentUser?.username;
+  const displayName = currentUser?.profile?.name || currentUser?.username || '';
+  // 胶囊及抽屉旁已展示独立角色徽章，剔除昵称尾部冗余的「（管理员）」后缀
+  const compactDisplayName = isAdmin
+    ? displayName.replace(/[（(]管理员[）)]$/, '').trim() || displayName
+    : displayName;
 
   const userMenuItems = [
     {
@@ -238,7 +248,7 @@ export default function Header() {
               <Dropdown menu={{ items: userMenuItems }} placement="bottomRight" trigger={['click']}>
                 <button type="button" className="user-pill-btn">
                   <Avatar size={28} src={currentUser?.profile?.avatar || FALLBACK_AVATAR} icon={<UserOutlined />} />
-                  <span className="user-pill-name hide-below-lg">{displayName}</span>
+                  <span className="user-pill-name hide-below-lg">{compactDisplayName}</span>
                   <span className={`role-mini-tag hide-below-lg ${isAdmin ? 'is-admin' : ''}`}>
                     {isAdmin ? '管理员' : '作者'}
                   </span>
@@ -282,7 +292,7 @@ export default function Header() {
             <div className="drawer-user-card">
               <Avatar size={44} src={currentUser?.profile?.avatar || FALLBACK_AVATAR} icon={<UserOutlined />} />
               <div className="drawer-user-meta">
-                <div className="drawer-user-name">{displayName}</div>
+                <div className="drawer-user-name">{compactDisplayName}</div>
                 <span className={`role-mini-tag ${isAdmin ? 'is-admin' : ''}`}>{isAdmin ? '管理员' : '普通作者'}</span>
               </div>
             </div>

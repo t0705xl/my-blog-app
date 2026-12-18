@@ -14,6 +14,11 @@ import './index.css';
 
 const pad = (n) => String(n).padStart(2, '0');
 
+/**
+ * 写文章 / 编辑文章复用页面（受 PrivateRoute 保护）
+ * - 新建模式（/write）：自动恢复并实时保存本地草稿，支持从正文一键提取摘要
+ * - 编辑模式（/edit/:id）：执行角色与作者归属校验，无权限时展示 403 拦截结果页
+ */
 export default function WritePost() {
   const { id } = useParams();
   const isEditMode = Boolean(id);
@@ -122,6 +127,7 @@ export default function WritePost() {
     }
   };
 
+  /** 从当前 Markdown 正文中清洗语法标记并截取前 140 字作为摘要 */
   const handleAutoSummary = () => {
     const content = form.getFieldValue('content') || '';
     const plain = stripMarkdown(content);
@@ -133,6 +139,7 @@ export default function WritePost() {
     message.success('已从正文自动提取摘要');
   };
 
+  /** 清空本地草稿并重置表单至默认分类 */
   const handleClearDraft = () => {
     removeStorage(STORAGE_KEYS.DRAFT_POST);
     form.resetFields();
@@ -145,6 +152,7 @@ export default function WritePost() {
     message.info('已清空当前草稿');
   };
 
+  /** 提交表单：编辑模式保存更新，新建模式发布文章并跳转详情页 */
   const handleSubmit = (values) => {
     if (isEditMode) {
       updatePost(existingPost.id, {
@@ -171,6 +179,7 @@ export default function WritePost() {
     }
   };
 
+  /** 编辑模式下删除当前文章并返回首页 */
   const handleDelete = () => {
     if (!existingPost) return;
     deletePost(existingPost.id);

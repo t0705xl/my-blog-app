@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button, Card, Col, Empty, Input, Pagination, Row, Select, Statistic, Tag } from 'antd';
 import { SearchOutlined } from '@ant-design/icons';
 import LiquidGlass from '../../components/LiquidGlass';
@@ -21,22 +21,45 @@ const SORT_OPTIONS = [
   { value: 'likes', label: '最多点赞' },
 ];
 
+/** 根据当前小时数生成对应时段问候语 */
 function greetingWord(hour) {
   if (hour >= 5 && hour < 11) return '早上好';
   if (hour >= 11 && hour < 18) return '下午好';
   return '晚上好';
 }
 
+/**
+ * 博客首页（/）
+ * - 顶部全幅日落/夜色题图区展示问候语、全站核心指标与创作/归档入口
+ * - 内容区支持空格多词全文检索、分类与多标签交叉筛选、多维排序、搜索历史、分页与侧栏热门阅读榜
+ */
 export default function Home() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { posts, allCategories, allTags } = useBlog();
   const { isAuthenticated, currentUser } = useAuth();
 
+  // 支持从文章详情页点击分类或标签跳转回首页时自动带入初始筛选条件
+  const searchKey = searchParams.toString();
+  const [prevSearchKey, setPrevSearchKey] = useState(searchKey);
   const [searchInput, setSearchInput] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('ALL');
-  const [selectedTags, setSelectedTags] = useState([]);
+  const [selectedCategory, setSelectedCategory] = useState(() => searchParams.get('category') || 'ALL');
+  const [selectedTags, setSelectedTags] = useState(() => {
+    const tag = searchParams.get('tag');
+    return tag ? [tag] : [];
+  });
   const [sortBy, setSortBy] = useState('newest');
   const [currentPage, setCurrentPage] = useState(1);
+
+  // URL 查询参数变化（如浏览器前进/后退）时同步筛选态，避免在 useEffect 中触发级联渲染
+  if (searchKey !== prevSearchKey) {
+    setPrevSearchKey(searchKey);
+    const paramCat = searchParams.get('category');
+    const paramTag = searchParams.get('tag');
+    if (paramCat) setSelectedCategory(paramCat);
+    if (paramTag) setSelectedTags([paramTag]);
+    setCurrentPage(1);
+  }
   // 进入页面时的时间，用于问候语与日期行（只取一次，避免渲染中调用 Date）
   const [now] = useState(() => new Date());
   const [searchHistory, setSearchHistory] = useState(() =>
@@ -68,11 +91,22 @@ export default function Home() {
   const handleCategoryChange = (category) => {
     setSelectedCategory(category);
     setCurrentPage(1);
+    if (searchParams.has('category')) {
+      const next = new URLSearchParams(searchParams);
+      if (category === 'ALL') next.delete('category');
+      else next.set('category', category);
+      setSearchParams(next, { replace: true });
+    }
   };
 
   const handleToggleTag = (tag) => {
     setSelectedTags((prev) => (prev.includes(tag) ? prev.filter((item) => item !== tag) : [...prev, tag]));
     setCurrentPage(1);
+    if (searchParams.has('tag')) {
+      const next = new URLSearchParams(searchParams);
+      next.delete('tag');
+      setSearchParams(next, { replace: true });
+    }
   };
 
   const handleResetFilters = () => {
@@ -81,6 +115,9 @@ export default function Home() {
     setSelectedTags([]);
     setSortBy('newest');
     setCurrentPage(1);
+    if (searchParams.size > 0) {
+      setSearchParams({}, { replace: true });
+    }
   };
 
   // 全文检索（标题、摘要、Markdown 清洗后的正文、作者、分类、标签）+ 多维筛选 + 排序
@@ -123,17 +160,19 @@ export default function Home() {
     });
   }, [posts, searchInput, selectedCategory, selectedTags, sortBy]);
 
+  // 统计全站文章累计阅读量
   const totalViews = useMemo(() => posts.reduce((sum, p) => sum + (p.views || 0), 0), [posts]);
 
   const hasActiveFilters =
     Boolean(searchInput.trim()) || selectedCategory !== 'ALL' || selectedTags.length > 0 || sortBy !== 'newest';
 
+  // 按当前页码切片输出本页文章列表
   const paginatedPosts = useMemo(() => {
     const start = (currentPage - 1) * PAGE_SIZE;
     return filteredPosts.slice(start, start + PAGE_SIZE);
   }, [filteredPosts, currentPage]);
 
-  // 分类数量映射
+  // 统计各分类文章篇数，供筛选下拉框与右侧分类列表复用
   const categoryCountMap = useMemo(() => {
     const map = {};
     posts.forEach((p) => {
@@ -143,6 +182,7 @@ export default function Home() {
     return map;
   }, [posts]);
 
+  // 按浏览量倒序提取热门阅读榜前 4 篇
   const hotPosts = useMemo(() => [...posts].sort((a, b) => (b.views || 0) - (a.views || 0)).slice(0, 4), [posts]);
 
   const dateLine = `${now.getMonth() + 1} 月 ${now.getDate()} 日 · 星期${WEEKDAYS[now.getDay()]}`;

@@ -3,9 +3,14 @@ import { Link } from 'react-router-dom';
 import { SealMark } from '../Header';
 import './index.css';
 
+/**
+ * 全站页脚组件
+ * 展示站点信息、快捷导航、GitHub 仓库链接，以及基于 navigator.onLine 的实时在线/离线状态指示。
+ */
 export default function Footer() {
   const [online, setOnline] = useState(() => (typeof navigator !== 'undefined' ? navigator.onLine : true));
 
+  // 订阅浏览器网络连通事件，实时更新在线/离线缓存状态提示
   useEffect(() => {
     const goOnline = () => setOnline(true);
     const goOffline = () => setOnline(false);
@@ -36,7 +41,7 @@ export default function Footer() {
             <Link to="/archive">归档统计</Link>
             <Link to="/write">写文章</Link>
             <Link to="/about">个人中心</Link>
-            <a href="https://github.com/t0705xl" target="_blank" rel="noreferrer">
+            <a href="https://github.com/t0705xl/my-blog-app" target="_blank" rel="noreferrer">
               GitHub
             </a>
           </nav>
@@ -47,7 +52,7 @@ export default function Footer() {
             </span>
             <span>PWA 已就绪</span>
             <span>题图：Kenneth Thewissen / Unsplash</span>
-            <span>© 2026 拾光博客 · React 课程设计</span>
+            <span>© 2026 拾光博客 · ShiGuang Notes</span>
           </span>
         </div>
       </div>

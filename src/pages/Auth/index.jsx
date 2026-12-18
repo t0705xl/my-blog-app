@@ -32,6 +32,11 @@ const PAGE_LABEL_MAP = {
   '/about': '个人中心（我的）',
 };
 
+/**
+ * 认证页面（/auth）
+ * - 支持账号登录与新用户注册双标签页，含实时密码强度评估与演示账号一键填入
+ * - 接收 PrivateRoute 透传的 location.state.from，认证完成后自动回跳原目标路由
+ */
 export default function Auth() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -60,6 +65,7 @@ export default function Auth() {
     }
   }, [isAuthenticated, navigate, redirectTarget]);
 
+  /** 提交登录表单并在通过后跳回拦截前的目标页 */
   const handleLoginSubmit = (values) => {
     const res = login(values);
     if (!res.ok) {
@@ -70,6 +76,7 @@ export default function Auth() {
     navigate(redirectTarget, { replace: true });
   };
 
+  /** 提交注册表单：创建新用户并自动建立登录会话 */
   const handleRegisterSubmit = (values) => {
     const res = register({
       username: values.username,
@@ -85,6 +92,7 @@ export default function Auth() {
     navigate(redirectTarget, { replace: true });
   };
 
+  /** 快速填充内置演示账号，方便一键体验不同角色权限 */
   const fillDemoAccount = (username, password) => {
     setActiveTab('login');
     loginForm.setFieldsValue({ username, password });

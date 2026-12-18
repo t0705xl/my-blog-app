@@ -6,16 +6,29 @@ import { VitePWA } from 'vite-plugin-pwa';
 export default defineConfig({
   // 使用相对路径，确保在 GitHub Pages 子路径或任意静态服务器下均可直接运行
   base: './',
+  // 拆分 React 核心与 Recharts 图表依赖，既提升缓存命中率又不破坏 Antd 页面级组件的按路由懒加载
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return undefined;
+          if (id.includes('/react-dom/') || id.includes('/react/') || id.includes('/react-router')) {
+            return 'vendor-react';
+          }
+          if (id.includes('/recharts/') || id.includes('/d3-')) {
+            return 'vendor-recharts';
+          }
+          return undefined;
+        },
+      },
+    },
+  },
   plugins: [
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: [
-        'favicon.svg',
-        'apple-touch-icon.png',
-        'pwa-192x192.png',
-        'pwa-512x512.png',
-      ],
+      // 静态图标已由 workbox.globPatterns 统一覆盖，关闭重复注入以保持预缓存清单零冗余
+      includeManifestIcons: false,
       manifest: {
         name: '拾光博客 · ShiGuang Notes',
         short_name: '拾光博客',

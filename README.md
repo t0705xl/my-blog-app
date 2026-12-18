@@ -1,125 +1,124 @@
-# 拾光博客 · ShiGuang Notes（React + Ant Design 课程设计）
+# 拾光博客 · ShiGuang Notes
 
-基于 **React 19 + Ant Design 6 + React Router 7 + Vite** 构建的现代化纯前端博客系统（Mock 数据版本）。全部业务逻辑与数据持久化均在客户端闭环完成，支持离线访问、Markdown 富格式分栏创作、时间线归档图表统计、全文搜索高亮、亮/暗主题切换与基于角色的路由权限控制。
+基于 **React 19 + Ant Design 6 + React Router 7 + Vite 8** 构建的纯前端个人博客应用。所有业务数据与状态均通过本地 Mock 数据源与 `localStorage` 在客户端闭环持久化，开箱即用，支持离线访问、Markdown 分栏实时创作、交互式归档统计、全文检索高亮、日落/夜色双主题切换与基于角色的路由权限控制。
 
-- **在线博客地址**：https://t0705xl.github.io/my-blog-app/
-- **源码仓库地址**：https://github.com/t0705xl/my-blog-app
+- **在线体验**：https://t0705xl.github.io/my-blog-app/
+- **源码仓库**：https://github.com/t0705xl/my-blog-app
 
 ---
 
-## 一、演示账号与访问说明
+## 一、界面设计：照片题图 + 液态玻璃
 
-系统内置两类角色演示账号（登录页支持「一键填入」），亦支持随时注册新账号：
+- **贯通全站的日落 / 夜色题图**：首页高题图、内容页短题图、登录与 404 全屏；浅色使用日落原图，暗色使用同一照片调制的夜色版，移动端采用竖向裁切版（WebP，已纳入 PWA 离线预缓存）。
+- **克制的液态玻璃层次**：仅用于顶部三枚悬浮导航胶囊、照片上的次要按钮、吸顶编辑器工具栏及 404 透镜。Chromium 内核通过 SVG `feDisplacementMap` 按元素实时尺寸生成边缘折射（`src/components/LiquidGlass`）；其他浏览器自动回退为 `backdrop-filter` 磨砂；系统开启「减少透明度」时动态切换为实底并持续监听偏好变更。
+- **高对比度的实底阅读面板**：文章列表、正文、表单、表格与图表全部承载在从题图上升起的实底面板中，所有正文与关键控件均通过 WCAG AA（≥ 4.5:1）对比度校验。
+- **源自照片的色彩系统**：主强调色取自日落光晕（浅色 `#A34B17` / 暗色 `#F0A066`），图表分类色板在双主题下均通过色觉障碍区分度验证；全站采用系统无衬线字体，不依赖任何外部字体或第三方图床。
+
+> 题图摄影：Kenneth Thewissen / Unsplash（Unsplash License）
+
+---
+
+## 二、核心功能
+
+### 阅读与内容检索
+- **首页文章流**：基于 Ant Design `Card` 与 `Pagination` 实现分页阅读，侧边栏提供热门阅读榜、多选标签云与分类聚合。
+- **全文检索与高亮**：支持空格多词组合搜索（覆盖标题、摘要、清洗后的 Markdown 正文、作者、分类与标签），自动高亮命中关键词、截取干净的正文上下文片段，并支持分类/多标签交叉筛选、多维排序与本地搜索历史。
+- **文章详情页**：完整渲染 GFM 富格式 Markdown（表格、任务列表、引用与一键复制深色代码块），集成顶部实时阅读进度条、随滚动联动的右侧悬浮目录（TOC）、浏览量统计、点赞互动、链接分享以及上下篇导航；点击分类面包屑或标签可直达首页对应筛选视图。
+
+### 创作与个人空间
+- **分栏实时 Markdown 编辑器**：内置 14 项快捷格式工具按钮（吸顶液态玻璃工具栏）与示例模板一键插入，支持「编辑 / 分栏 / 预览」三模式切换、实时字数与阅读时长估算、从正文一键提取摘要及本地草稿自动保存。
+- **文章发布、编辑与删除**：支持选择文章分类与多标签（回车即建自定义标签），修改后实时同步更新全站列表、归档统计与个人中心。
+- **个人中心（我的）**：支持查看与编辑完整个人资料（含 6 款离线矢量 SVG 头像预设与自定义 URL 预览，修改昵称自动同步名下文章署名）、集中管理名下/全站文章及一键重置演示数据。
+
+### 归档与数据看板
+- **多维交互图表**：基于 Recharts 3 构建「月度发文与阅读活跃度趋势组合图」「文章分类占比环形图」「作者活跃度对比柱状图」，完整适配亮/暗双主题坐标轴、磨砂 Tooltip 与键盘焦点轮廓。
+- **按年 / 月时间线归档**：按年份与月份严格降序折叠展示，支持年份与分类联动筛选及文章快捷编辑、删除。
+
+### 认证与权限控制
+- **账号登录与注册**：基于 Ant Design `Form` 实现完整前端校验（用户名长度、邮箱格式、密码实时强度进度条、两次密码一致性校验），登录状态通过 Context API 与 `localStorage` 持久化。
+- **私有路由守卫（`PrivateRoute`）**：受保护页面（`/write`、`/edit/:id`、`/archive`、`/about`）在未登录访问时自动拦截至 `/auth` 并提示来源页面，登录或注册成功后自动回跳原目标路由。
+- **角色访问控制（RBAC）**：区分管理员（`admin`）与普通作者（`user`），编辑路由与管理操作严格校验资源归属，普通用户越权编辑他人文章时返回 403 权限拦截页。
+
+---
+
+## 三、体验与工程特性
+
+- **多端响应式适配**：桌面端采用双栏及左右分栏布局，平板与手机端（390px 视口实测零横向溢出）自动切换单栏排版与 `Header` 侧滑抽屉菜单（`Drawer`）。
+- **亮 / 暗双主题切换**：联动 Ant Design 6 `theme.darkAlgorithm`、全局 CSS 变量及 `<meta name="theme-color">`，一键切换并本地持久化。
+- **微动效与无障碍支持**：路由切换淡入上滑过渡、导航激活透镜滑动、卡片交错入场与阅读进度条；全面适配 `prefers-reduced-motion`、`prefers-reduced-transparency` 与键盘 `:focus-visible` 焦点轮廓。
+- **PWA 离线可用与安装**：集成 `vite-plugin-pwa` 自动生成 `manifest.webmanifest` 与 Workbox `sw.js` 离线预缓存，支持 HTTPS 环境下断网阅读、页脚实时在线/离线状态指示与一键安装到桌面。
+- **性能与代码质量**：路由级 `React.lazy` 懒加载、`vendor-react` / `vendor-recharts` 独立分包缓存、Oxlint 静态检查 0 错误 0 警告。
+
+---
+
+## 四、演示账号与路由说明
+
+系统内置两组演示账号（登录页支持「一键填入」），也可以随时注册新账号：
 
 | 角色 | 用户名 | 密码 | 权限说明 |
 | --- | --- | --- | --- |
 | 管理员（`admin`） | `admin` | `admin123` | 可访问全部受保护页面，支持发布、编辑、删除全站所有文章 |
 | 普通作者（`user`） | `pigStar` | `123456` | 可访问全部受保护页面，支持发布文章，仅可编辑/删除自己发布的文章 |
 
-> 路由权限策略：
-> - **公开页面**：首页（`/`）、文章详情（`/post/:id`）、登录/注册（`/auth`）、404（`*`）
-> - **私有路由（`PrivateRoute` 拦截）**：写文章（`/write`）、编辑文章（`/edit/:id`）、文章归档与统计（`/archive`）、个人中心（`/about`）。未登录访问时自动跳往 `/auth`，登录成功后自动重定向回原目标页面。
+- **公开路由**：首页（`/`）、文章详情（`/post/:id`）、登录/注册（`/auth`）、404（`*`）
+- **受保护路由**：写文章（`/write`）、编辑文章（`/edit/:id`）、归档与统计（`/archive`）、个人中心（`/about`）
 
 ---
 
-## 二、技术栈
+## 五、技术栈
 
-- **前端框架**：React 19（函数组件、Hooks、按路由 `React.lazy` 懒加载）
-- **UI 组件库**：Ant Design 6.x + `@ant-design/icons`
-- **全局状态管理**：React Context API（`AuthContext`、`BlogContext`、`ThemeContext`）+ `useState`
-- **前端路由**：React Router 7（`react-router-dom` `HashRouter` + `PrivateRoute` + `Navigate`）
-- **Markdown 编辑与渲染**：Antd `Input.TextArea` 定制格式工具栏 + `react-markdown` + `remark-gfm`
-- **数据可视化**：Recharts 3（响应式组合趋势图、分类环形图、作者活跃度柱状图）
-- **构建与 PWA**：Vite 8 + `vite-plugin-pwa`（Workbox 离线预缓存 + Web App Manifest）
-- **客户端持久化**：`localStorage`（登录态、用户资料、文章 CRUD、点赞、主题、草稿与搜索历史）
-
-### 界面设计：照片 + 液态玻璃
-
-- **每页一张题图**：首页高题图、内容页短题图、登录与 404 全屏；浅色用日落原图，暗色用同一张照片调出的夜色版，手机端用竖向裁切版（WebP，已加入 PWA 预缓存，离线也能显示）。
-- **液态玻璃只用在浮动的地方**：顶部三个导航胶囊、照片上的次要按钮、吸顶的编辑器工具栏、404 透镜。Chromium 下用 SVG `feDisplacementMap` 按元素尺寸生成边缘折射（`src/components/LiquidGlass`）；其他浏览器自动退回 `backdrop-filter` 磨砂，系统开启「减少透明度」时退成实底。
-- **内容一律放在实底面板上**：文章、表单、表格、图表都在从照片上升起的面板里，所有正文文字对比度 ≥ 4.5:1。
-- **强调色取自照片**：浅色 `#A34B17`（日落橙），暗色 `#F0A066`；图表分类色板以强调色为第一色，在亮/暗两种底色上都通过色觉障碍区分度校验。
-- 字体只用系统无衬线字体，不加载任何外部字体或图片。
-
-> 题图：Kenneth Thewissen / Unsplash（Unsplash License）
+| 维度 | 选型 |
+| --- | --- |
+| 前端框架 | React 19（函数组件、Hooks、`React.lazy` 路由懒加载） |
+| UI 组件库 | Ant Design 6 + `@ant-design/icons` |
+| 状态管理 | React Context API（`ThemeContext`、`AuthContext`、`BlogContext`） |
+| 路由系统 | React Router 7（`HashRouter` + `PrivateRoute`） |
+| Markdown 引擎 | `react-markdown` + `remark-gfm` |
+| 数据可视化 | Recharts 3 |
+| 构建与离线化 | Vite 8 + `vite-plugin-pwa`（Workbox） |
+| 代码规范与持久化 | Oxlint + `localStorage` |
 
 ---
 
-## 三、已完成的核心功能（基础 100 分）
-
-1. **阶段一 · 基础组件与页面结构**
-   - 使用 Vite + React 19 初始化工程并配置 Ant Design 6 与 React Router 7。
-   - 合理拆分 `Header`、`Footer`、`PostCard`、`ArchiveItem`、`PrivateRoute`、`MarkdownEditor`、`MarkdownRenderer` 等公共组件，以及 7 个页面模块。
-2. **阶段二 · 状态管理与表单处理**
-   - 在 `src/api/mockData.js` 设计完整用户与文章 Mock 数据结构。
-   - `Auth` 页面使用 Antd `Form` 实现登录与注册表单，支持用户名格式、邮箱格式、密码长度与实时强度指示、二次确认一致性等前端验证。
-   - 使用 `AuthContext`（Context API）集中管理认证与角色状态，并通过 `localStorage` 持久化。
-3. **阶段三 · 文章列表与详情**
-   - 首页使用 Antd `Card` 展示文章卡片，结合 `Pagination` 分页与搜索过滤。
-   - 详情页展示完整 Markdown 富格式文章、预计阅读时长、浏览量自增、点赞互动、阅读进度条、目录大纲（TOC）以及上一篇/下一篇导航。
-4. **阶段四 · 用户信息与文章归档**
-   - `About`（“我的”）页面完整展示与编辑用户信息（覆盖昵称、内置矢量头像预设/外链、简介、详细介绍、邮箱、技术栈、兴趣及社交链接），并支持管理可操作文章及一键重置演示数据。
-   - `Archive` 页面按年/月时间线分组归档，支持年份与分类筛选、折叠展开与快捷管理。
-5. **阶段五 · 文章发布与编辑**
-   - 集成基于 Antd `TextArea` + `react-markdown`（`remark-gfm`）的 Markdown 编辑器，提供 14 项快捷格式工具按钮、编辑/分栏/预览三模式切换、本地草稿自动保存与示例模板插入。
-   - 完整实现文章发布、编辑、删除、分类选择与多标签（含自定义标签）功能。
-6. **阶段六 · 路由守卫与权限控制**
-   - 实现 `PrivateRoute` 保护 `/write`、`/edit/:id`、`/archive`、`/about`，未登录时通过 `<Navigate to="/auth" state={{ from: location }} replace />` 跳转并在登录后精准回跳。
-   - 扩展实现 **管理员 / 普通作者角色权限控制**，普通作者越权访问他人文章编辑链接时返回 403 权限提示。
-
----
-
-## 四、已完成的额外加分项（全部 6 项 + 角色权限扩展）
-
-- [x] **响应式设计（5分）**：桌面端双栏与分栏排版，平板/移动端自动切换单栏与 `Header` 抽屉菜单（`Drawer`），390px 移动端实测零横向溢出。
-- [x] **暗色主题（5分）**：基于 Ant Design 6 `theme.darkAlgorithm` 与全局 CSS 变量联动实现深色/浅色一键切换，并持久化至 `localStorage`。
-- [x] **图表统计（5分）**：在 `Archive` 页面使用 Recharts 实现「月度发文与阅读活跃度趋势图」「文章分类占比环形图」「作者活跃度对比柱状图」，全面适配亮/暗双主题。
-- [x] **搜索优化（5分）**：支持空格多词全文检索（覆盖标题、摘要、清洗后的 Markdown 正文、作者、分类、标签）、命中关键词 `<mark>` 高亮、正文命中上下文截取、分类/多标签交叉筛选、多维排序及搜索历史。
-- [x] **动画效果（5分）**：路由切换入场淡入上滑过渡、文章卡片交错入场动画与悬停微抬升、详情页顶部阅读进度条、图表动态入场及无障碍 `prefers-reduced-motion` 适配。
-- [x] **PWA 支持（5分）**：集成 `vite-plugin-pwa` 自动生成 `manifest.webmanifest` 与 Workbox `sw.js` 离线缓存，支持 HTTPS 环境下离线访问、页脚在线/离线状态提示及一键安装到桌面。
-- [x] **角色权限控制（可选加分）**：区分 `admin` 与 `user` 角色，在详情页、归档页、个人中心及编辑路由中实行严格的资源归属校验。
-
----
-
-## 五、项目目录结构
+## 六、项目目录结构
 
 ```text
 my-blog-app/
-├── public/                     # 静态图标与 PWA 资源 (favicon.svg, pwa-192x192.png, pwa-512x512.png)
+├── public/                     # 静态图标与 PWA 资源 (favicon.svg, apple-touch-icon.png, pwa-192/512.png)
 ├── src/
 │   ├── api/
-│   │   └── mockData.js         # 初始用户、个人资料模板、分类标签与 Mock 文章数据
+│   │   └── mockData.js         # 初始演示账号、个人资料模板、分类标签与 Mock 文章数据
+│   ├── assets/hero/            # 题图资源（日落/夜色 × 桌面/移动端，WebP）
 │   ├── components/
-│   │   ├── ArchiveItem/        # 归档时间轴单条文章组件
-│   │   ├── Footer/             # 页脚组件（含在线/离线状态指示）
-│   │   ├── Header/             # 悬浮液态玻璃导航胶囊（主题切换、PWA 安装、移动端抽屉）
-│   │   ├── LiquidGlass/        # 液态玻璃容器：按尺寸生成 SVG 折射贴图，非 Chromium 退回磨砂
-│   │   ├── PageHero/           # 每页顶部题图区（tall / short / full）
-│   │   ├── MarkdownEditor/     # 快捷工具栏 + 分栏实时预览 Markdown 编辑器
-│   │   ├── MarkdownRenderer/   # react-markdown + remark-gfm 富格式渲染器
-│   │   ├── PostCard/           # 首页文章卡片（含搜索高亮与正文命中预览）
-│   │   └── PrivateRoute/       # 路由守卫与角色权限组件
+│   │   ├── ArchiveItem/        # 归档时间线单条文章组件
+│   │   ├── Footer/             # 页脚组件（含在线/离线状态指示与仓库入口）
+│   │   ├── Header/             # 悬浮液态玻璃导航胶囊（滑动透镜、主题切换、PWA 安装、移动端抽屉）
+│   │   ├── LiquidGlass/        # 液态玻璃容器与 SVG 位移折射 Hook（含磨砂回退与无障碍监听）
+│   │   ├── MarkdownEditor/     # 14 项快捷工具栏 + 编辑/分栏/预览三模式 Markdown 编辑器
+│   │   ├── MarkdownRenderer/   # react-markdown + remark-gfm 富格式渲染器（含代码块复制与标题锚点）
+│   │   ├── PageHero/           # 全站统一顶部题图区（tall / short / full）
+│   │   ├── PostCard/           # 首页文章卡片（含搜索高亮与正文命中上下文片段）
+│   │   └── PrivateRoute/       # 私有路由守卫与来源路径回跳封装
 │   ├── context/
-│   │   ├── AuthContext.jsx     # 用户认证、资料编辑与权限 Context
-│   │   ├── BlogContext.jsx     # 文章 CRUD、点赞与浏览量 Context
-│   │   └── ThemeContext.jsx    # 深色/浅色主题 Context
+│   │   ├── AuthContext.jsx     # 用户认证、资料编辑与角色权限 Context
+│   │   ├── BlogContext.jsx     # 文章 CRUD、点赞、浏览量与演示数据重置 Context
+│   │   └── ThemeContext.jsx    # 亮/暗双主题与 meta theme-color 同步 Context
 │   ├── pages/
-│   │   ├── About/              # “我的”个人中心与文章管理页（需登录）
-│   │   ├── Archive/            # 归档时间线与 Recharts 数据看板页（需登录）
-│   │   ├── Auth/               # 登录 / 注册页（公开）
-│   │   ├── Home/               # 首页列表与全文搜索页（公开）
-│   │   ├── NotFound/           # 404 页面（公开）
-│   │   ├── PostDetail/         # 文章详情与 TOC 目录页（公开）
-│   │   └── WritePost/          # 文章发布 / 编辑页（需登录）
+│   │   ├── About/              # 个人中心与文章管理页（需登录）
+│   │   ├── Archive/            # 按年/月归档时间线与 Recharts 数据看板页（需登录）
+│   │   ├── Auth/               # 登录 / 注册认证页（公开）
+│   │   ├── Home/               # 首页列表、全文搜索与多维筛选页（公开）
+│   │   ├── NotFound/           # 404 液态透镜兜底页（公开）
+│   │   ├── PostDetail/         # 文章详情、阅读进度条与悬浮目录页（公开）
+│   │   └── WritePost/          # 文章发布 / 编辑复用页（需登录）
 │   ├── utils/
-│   │   ├── avatar.js           # 内置 SVG 矢量头像预设与兜底生成
-│   │   ├── highlight.jsx       # 全文搜索高亮、摘要提取、目录解析工具
-│   │   └── storage.js          # localStorage 安全持久化封装
-│   ├── assets/hero/            # 题图（日 / 夜 × 桌面 / 手机，WebP）
+│   │   ├── avatar.js           # 内置 6 款离线 SVG 矢量头像预设与安全首字母生成
+│   │   ├── highlight.jsx       # 分词搜索高亮、Markdown 清洗、TOC 解析与跨端日期工具
+│   │   └── storage.js          # localStorage 键名常量与容错 JSON 读写封装
 │   ├── App.css                 # 双主题 CSS 变量、磨砂浮层、动效与响应式样式
-│   ├── App.jsx                 # 根组件、主题配置与路由表
+│   ├── App.jsx                 # 根组件、Antd 双主题 ConfigProvider、路由表与切页回顶/动态标题
 │   ├── index.css               # 全局基础重置样式
-│   └── main.jsx                # 入口文件与 PWA Service Worker 注册
+│   └── main.jsx                # 应用入口与 PWA Service Worker 注册
 ├── index.html
 ├── package.json
 └── vite.config.js
@@ -127,25 +126,25 @@ my-blog-app/
 
 ---
 
-## 六、本地运行与打包部署
+## 七、本地运行与静态部署
 
 ```bash
-# 1. 安装依赖
+# 1. 安装依赖（Node.js >= 20）
 npm install
 
 # 2. 启动本地开发服务器
 npm run dev
 
-# 3. 代码规范检查
+# 3. 静态代码检查
 npm run lint
 
-# 4. 生产环境打包（输出至 dist/，同时生成 PWA Service Worker）
+# 4. 生产环境构建（输出至 dist/，同时生成 PWA Service Worker）
 npm run build
 
 # 5. 本地预览生产构建
 npm run preview
 ```
 
-### 静态部署说明
+### 静态托管说明
 
-- 项目在 `vite.config.js` 中配置了 `base: './'` 并使用 `HashRouter`，打包后的 `dist/` 目录可直接部署至 **GitHub Pages**、Cloudflare Pages、Vercel 或任意云服务器 Nginx 静态目录，无需额外服务端伪静态重写即可保证任意路由刷新不出现 404。
+项目在 `vite.config.js` 中配置了 `base: './'` 并使用 `HashRouter`，构建产物 `dist/` 可直接托管于 **GitHub Pages**、Cloudflare Pages、Vercel 或任意 Nginx 静态目录，无需服务端伪静态重写即可保证任意路径刷新正常访问。

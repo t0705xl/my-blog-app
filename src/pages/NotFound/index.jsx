@@ -5,6 +5,10 @@ import LiquidGlass from '../../components/LiquidGlass';
 import PageHero from '../../components/PageHero';
 import './index.css';
 
+/**
+ * 404 未知路由兜底页面
+ * 在全屏题图之上以圆形液态玻璃透镜呈现 404 状态，提供返回上一页与回到首页入口。
+ */
 export default function NotFound() {
   const navigate = useNavigate();
 

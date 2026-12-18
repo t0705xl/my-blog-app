@@ -34,7 +34,7 @@ export default function PostDetail() {
   const [readProgress, setReadProgress] = useState(0);
   const [activeHeadingId, setActiveHeadingId] = useState(null);
 
-  // 每次进入新文章详情时记录一次阅读量（防 StrictMode 双触发）
+  // 每次进入新文章详情时记录一次阅读量（防 StrictMode 双触发；组件按 pathname 重新挂载时进度与目录状态自动归零）
   useEffect(() => {
     if (postId && viewedRef.current !== postId) {
       viewedRef.current = postId;
@@ -42,6 +42,15 @@ export default function PostDetail() {
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [postId, incrementViews]);
+
+  // 根据当前文章动态同步浏览器标签页标题
+  useEffect(() => {
+    if (post?.title) {
+      document.title = `${post.title} · 拾光博客`;
+    } else {
+      document.title = '文章不存在 · 拾光博客';
+    }
+  }, [post?.title]);
 
   // 监听滚动更新顶部阅读进度条
   useEffect(() => {
@@ -78,18 +87,35 @@ export default function PostDetail() {
 
   if (!post) {
     return (
-      <div className="page-container">
-        <Result
-          status="404"
-          title="文章不存在或已被删除"
-          subTitle="你访问的文章编号未找到，可以返回首页浏览其他精彩内容。"
-          extra={
-            <Button type="primary" onClick={() => navigate('/')}>
-              返回首页
+      <>
+        <PageHero size="short">
+          <div className="detail-hero-bar on-photo">
+            <Breadcrumb
+              items={[
+                { title: <Link to="/">首页</Link> },
+                { title: '文章不存在' },
+              ]}
+            />
+            <Button type="text" icon={<ArrowLeftOutlined />} className="detail-back-btn" onClick={() => navigate(-1)}>
+              返回上一页
             </Button>
-          }
-        />
-      </div>
+          </div>
+        </PageHero>
+        <div className="page-sheet">
+          <div className="page-container">
+            <Result
+              status="404"
+              title="文章不存在或已被删除"
+              subTitle="你访问的文章编号未找到，可以返回首页浏览其他精彩内容。"
+              extra={
+                <Button type="primary" onClick={() => navigate('/')}>
+                  返回首页
+                </Button>
+              }
+            />
+          </div>
+        </div>
+      </>
     );
   }
 
@@ -136,7 +162,13 @@ export default function PostDetail() {
           <Breadcrumb
             items={[
               { title: <Link to="/">首页</Link> },
-              { title: post.category || '未分类' },
+              {
+                title: post.category ? (
+                  <Link to={`/?category=${encodeURIComponent(post.category)}`}>{post.category}</Link>
+                ) : (
+                  '未分类'
+                ),
+              },
               { title: '正文' },
             ]}
           />
@@ -152,11 +184,24 @@ export default function PostDetail() {
             <Col xs={24} lg={headings.length > 0 ? 18 : 24}>
               <header className="detail-header">
                 <div className="detail-tag-row">
-                  <span className="detail-cat">{post.category || '未分类'}</span>
+                  {post.category ? (
+                    <Link
+                      to={`/?category=${encodeURIComponent(post.category)}`}
+                      className="detail-cat detail-filter-link"
+                    >
+                      {post.category}
+                    </Link>
+                  ) : (
+                    <span className="detail-cat">未分类</span>
+                  )}
                   {(post.tags || []).map((tag) => (
-                    <span key={tag} className="detail-sub-tag">
+                    <Link
+                      key={tag}
+                      to={`/?tag=${encodeURIComponent(tag)}`}
+                      className="detail-sub-tag detail-filter-link"
+                    >
                       #{tag}
-                    </span>
+                    </Link>
                   ))}
                 </div>
 

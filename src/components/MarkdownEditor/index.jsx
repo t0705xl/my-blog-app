@@ -162,6 +162,7 @@ export default function MarkdownEditor({
   const textAreaRef = useRef(null);
   const [viewMode, setViewMode] = useState('split');
 
+  /** 在光标位置或选区两端插入对应的 Markdown 语法，并自动恢复焦点与选中范围 */
   const applySyntax = ({ prefix = '', suffix = '', placeholderText = '', block = false }) => {
     const current = value || '';
     const el = textAreaRef.current?.resizableTextArea?.textArea || null;

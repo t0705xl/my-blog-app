@@ -100,9 +100,17 @@
   margin: 6px 0 0;
 }
 
-.archive-chart .recharts-wrapper,
-.archive-chart .recharts-surface {
+/* 鼠标点击时不显示默认轮廓，键盘 Tab 聚焦时保留清晰的高对比度焦点框 */
+.archive-chart .recharts-wrapper:focus:not(:focus-visible),
+.archive-chart .recharts-surface:focus:not(:focus-visible) {
   outline: none;
+}
+
+.archive-chart .recharts-wrapper:focus-visible,
+.archive-chart .recharts-surface:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+  border-radius: 8px;
 }
 
 /* 自定义 Tooltip（磨砂玻璃） */

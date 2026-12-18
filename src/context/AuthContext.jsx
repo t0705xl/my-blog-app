@@ -94,7 +94,7 @@ export function AuthProvider({ children }) {
         profile: {
           ...defaultAboutInfoTemplate,
           name: displayName,
-          avatar: createLetterAvatar(displayName, '#0D9488', '#0F766E'),
+          avatar: createLetterAvatar(displayName, '#C86428', '#A34B17'),
           email: (email || '').trim() || defaultAboutInfoTemplate.email,
           details: `欢迎来到 ${displayName} 的拾光博客主页！`,
         },
@@ -143,17 +143,16 @@ export function AuthProvider({ children }) {
   /**
    * 角色权限判断：判断当前用户是否可编辑/删除某篇文章
    * - 管理员可管理全站文章
-   * - 普通用户仅可管理自己发布的文章
+   * - 普通用户仅可管理自己发布的文章（存在 authorId 时严格按主键匹配，防止昵称同名绕过）
    */
   const canManagePost = useCallback(
     (post) => {
       if (!currentUser || !post) return false;
       if (currentUser.role === 'admin') return true;
-      return (
-        post.authorId === currentUser.id ||
-        post.author === currentUser.username ||
-        post.author === currentUser.profile?.name
-      );
+      if (post.authorId) {
+        return post.authorId === currentUser.id;
+      }
+      return post.author === currentUser.username;
     },
     [currentUser]
   );
