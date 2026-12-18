@@ -148,3 +148,11 @@ npm run preview
 ### 静态托管说明
 
 项目在 `vite.config.js` 中配置了 `base: './'` 并使用 `HashRouter`，构建产物 `dist/` 可直接托管于 **GitHub Pages**、Cloudflare Pages、Vercel 或任意 Nginx 静态目录，无需服务端伪静态重写即可保证任意路径刷新正常访问。
+
+---
+
+## 八、致谢
+
+- 界面题图摄影：[Kenneth Thewissen / Unsplash](https://unsplash.com/)（Unsplash License）
+- 研发与设计打磨过程中使用 Gemini（Antigravity）与 Claude 辅助协作。
+
