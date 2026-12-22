@@ -1,96 +1,99 @@
-import { useNavigate } from 'react-router-dom';
-import { Card, Tag, Typography } from 'antd';
+import { useRef } from 'react';
+import { Link } from 'react-router-dom';
+import { Card } from 'antd';
+import BreakText from '../BreakText';
+import { Lamp, Numerals } from '../Brand';
+import Cover from '../Cover';
 import { estimateReadingTime, extractContentSnippet, highlightText } from '../../utils/highlight';
+import { useOpenPost } from '../../utils/navigation';
+import { beijingNow, dateParts, dayLabel, shortName } from '../../utils/time';
 import './index.css';
 
-const { Paragraph } = Typography;
-
-function formatDate(dateStr) {
-  if (!dateStr) return '';
-  const [y, m, d] = dateStr.slice(0, 10).split('-').map(Number);
-  if (!y || !m || !d) return dateStr.slice(0, 10);
-  return y === new Date().getFullYear() ? `${m} 月 ${d} 日` : `${y} 年 ${m} 月 ${d} 日`;
-}
-
 /**
- * 文章卡片（Ant Design Card）：细线分隔的列表行
- * 支持搜索关键词高亮、正文命中上下文、分类与标签快速筛选
+ * 文章卡片（Ant Design Card）：左边日期，中间文字，右边封面，细线分隔
+ * 支持搜索关键词高亮、正文命中上下文、分类与标签快速筛选；点开时封面会移动到文章页头
  */
-export default function PostCard({ post, searchQuery = '', index = 0, onTagClick, onCategoryClick }) {
-  const navigate = useNavigate();
-  const readingMinutes = estimateReadingTime(post.content);
+export default function PostCard({ post, searchQuery = '', index = 0, read = false, onTagClick, onCategoryClick }) {
+  const coverRef = useRef(null);
+  const openPost = useOpenPost();
+  const date = dateParts(post.date);
+  const snippet = searchQuery.trim() ? extractContentSnippet(post, searchQuery) : null;
 
-  // 标题、摘要没命中但正文命中时，展示正文命中片段
-  const trimmedQuery = searchQuery.trim();
-  const contentMatchSnippet = trimmedQuery ? extractContentSnippet(post.content, trimmedQuery, 125) : null;
-  const summaryContainsQuery =
-    trimmedQuery &&
-    `${post.title} ${post.summary}`.toLowerCase().includes(trimmedQuery.split(/\s+/)[0].toLowerCase());
+  const open = () => openPost(post.id, coverRef.current);
+
+  const handleTitleClick = (e) => {
+    // 按住 Ctrl 等组合键时交给浏览器开新标签页
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
+      e.stopPropagation();
+      return;
+    }
+    e.preventDefault();
+  };
+
+  const filterBy = (handler, value) => (e) => {
+    e.stopPropagation();
+    handler?.(value);
+  };
 
   return (
-    <Card
-      hoverable
-      className="post-card stagger-item"
-      style={{ '--stagger-index': index }}
-      onClick={() => navigate(`/post/${post.id}`)}
-      variant="borderless"
-    >
-      <div className="post-card-meta">
-        <button
-          type="button"
-          className="post-card-cat"
-          onClick={(e) => {
-            if (!onCategoryClick) return;
-            e.stopPropagation();
-            onCategoryClick(post.category);
-          }}
-        >
-          {post.category || '未分类'}
-        </button>
-        <span aria-hidden="true">·</span>
-        <time dateTime={post.date?.slice(0, 10)}>{formatDate(post.date)}</time>
-        <span aria-hidden="true">·</span>
-        <span>约 {readingMinutes} 分钟</span>
+    <Card className="post-card stagger-item" style={{ '--stagger-index': index }} variant="borderless" onClick={open}>
+      <div className="post-card-date" aria-hidden="true">
+        {date && (
+          <>
+            <Numerals value={date.d} height={29} />
+            <small>
+              {date.y !== beijingNow().y && (
+                <>
+                  {date.y} 年<br />
+                </>
+              )}
+              <span>
+                {date.m} 月{read && <Lamp on />}
+              </span>
+            </small>
+          </>
+        )}
       </div>
 
-      <h3 className="post-card-title">{highlightText(post.title, searchQuery)}</h3>
-
-      <Paragraph ellipsis={{ rows: 2 }} className="post-card-summary">
-        {highlightText(post.summary, searchQuery)}
-      </Paragraph>
-
-      {trimmedQuery && !summaryContainsQuery && contentMatchSnippet && (
-        <div className="post-content-hit">
-          <span className="post-content-hit-label">正文命中</span>
-          <span>{highlightText(contentMatchSnippet, searchQuery)}</span>
-        </div>
-      )}
-
-      <div className="post-card-footer">
-        <div className="post-card-tags">
-          {(post.tags || []).map((tag) => (
-            <Tag
-              key={tag}
-              className="post-tag-chip"
-              onClick={(e) => {
-                if (!onTagClick) return;
-                e.stopPropagation();
-                onTagClick(tag);
-              }}
-            >
-              #{highlightText(tag, searchQuery)}
-            </Tag>
-          ))}
+      <div className="post-card-main">
+        <div className="post-card-meta">
+          <button type="button" className="post-card-cat" onClick={filterBy(onCategoryClick, post.category)}>
+            {post.category || '未分类'}
+          </button>
+          <time dateTime={post.date?.slice(0, 10)} className="post-card-day">
+            {dayLabel(post.date)}
+            {read && <Lamp on label="读过" />}
+          </time>
+          <span>约 {estimateReadingTime(post.content)} 分钟</span>
         </div>
 
-        <div className="post-card-stats">
-          <span>{highlightText(post.author, searchQuery)}</span>
-          <span aria-hidden="true">·</span>
-          <span>{post.views || 0} 阅读</span>
-          <span aria-hidden="true">·</span>
-          <span>{post.likes || 0} 赞</span>
+        <h3 className="post-card-title">
+          <Link to={`/post/${post.id}`} onClick={handleTitleClick}>
+            <BreakText text={post.title} query={searchQuery} />
+          </Link>
+        </h3>
+
+        <p className="post-card-summary">{highlightText(post.summary, searchQuery)}</p>
+
+        {snippet && (
+          <p className="post-content-hit">正文里提到：{highlightText(snippet, searchQuery)}</p>
+        )}
+
+        <div className="post-card-foot num">
+          <span>{highlightText(shortName(post.author), searchQuery)}</span>
+          <span>{(post.views || 0).toLocaleString('en-US')} 次阅读</span>
+          <span>{post.likes || 0} 个赞</span>
+          <span className="post-card-tags">
+            {(post.tags || []).map((tag) => (
+              <button key={tag} type="button" className="post-card-tag" onClick={filterBy(onTagClick, tag)}>
+                {highlightText(tag, searchQuery)}
+              </button>
+            ))}
+          </span>
         </div>
       </div>
+
+      <Cover post={post} ref={coverRef} />
     </Card>
   );
 }

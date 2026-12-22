@@ -2,50 +2,63 @@
 *::before,
 *::after {
   box-sizing: border-box;
+  min-width: 0;
 }
 
 html {
-  scroll-behavior: smooth;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  scroll-padding-top: 96px;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
   margin: 0;
-  padding: 0;
   min-height: 100vh;
-  background-color: var(--bg-page);
-  color: var(--text-primary);
+  overflow-x: clip;
+  background-color: var(--bg);
+  color: var(--ink);
   font-family: var(--font-sans);
-  font-variant-numeric: tabular-nums;
-  transition: background-color 0.25s ease, color 0.25s ease;
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  transition:
+    background-color 0.35s,
+    color 0.35s;
 }
 
-#root {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+figure {
+  margin: 0;
+  padding: 0;
+}
+
+h1,
+h2,
+h3 {
+  color: var(--ink);
+}
+
+li {
+  list-style: none;
+}
+
+p,
+li,
+figcaption,
+blockquote {
+  text-wrap: pretty;
 }
 
 a {
   color: inherit;
 }
 
-/* 自定义轻量滚动条 */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background: var(--border-strong);
-  border-radius: 999px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: var(--text-muted);
+:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--focus) 70%, transparent);
+  outline-offset: 3px;
+  border-radius: 8px;
 }

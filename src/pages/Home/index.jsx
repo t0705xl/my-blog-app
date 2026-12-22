@@ -1,18 +1,20 @@
-import { useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, Card, Col, Empty, Input, Pagination, Row, Select, Statistic, Tag } from 'antd';
-import { SearchOutlined } from '@ant-design/icons';
-import LiquidGlass from '../../components/LiquidGlass';
-import PageHero from '../../components/PageHero';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { Button, Empty, Input, Pagination, Select } from 'antd';
+import HeroCarousel from '../../components/HeroCarousel';
 import PostCard from '../../components/PostCard';
+import SkyBand from '../../components/SkyBand';
+import { SearchIcon } from '../../components/Header/icons';
 import { useAuth } from '../../context/AuthContext';
 import { useBlog } from '../../context/BlogContext';
-import { parseDateTime, stripMarkdown } from '../../utils/highlight';
+import { parseDateTime, splitKeywords, toSearchText } from '../../utils/highlight';
+import { loadPostDetail, useOpenPost } from '../../utils/navigation';
 import { readStorage, STORAGE_KEYS, writeStorage } from '../../utils/storage';
+import { greetingWord, shortName } from '../../utils/time';
+import { useListState } from './useListState';
 import './index.css';
 
 const PAGE_SIZE = 5;
-const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
 
 const SORT_OPTIONS = [
   { value: 'newest', label: '最新发布' },
@@ -21,54 +23,47 @@ const SORT_OPTIONS = [
   { value: 'likes', label: '最多点赞' },
 ];
 
-/** 根据当前小时数生成对应时段问候语 */
-function greetingWord(hour) {
-  if (hour >= 5 && hour < 11) return '早上好';
-  if (hour >= 11 && hour < 18) return '下午好';
-  return '晚上好';
-}
-
 /**
  * 博客首页（/）
- * - 顶部全幅日落/夜色题图区展示问候语、全站核心指标与创作/归档入口
- * - 内容区支持空格多词全文检索、分类与多标签交叉筛选、多维排序、搜索历史、分页与侧栏热门阅读榜
+ * - 顶部是读的人最多的四篇，自动轮播；下沿一条天光带，灯停在武汉现在的时刻
+ * - 问候语、全站数字、写文章与归档入口
+ * - 空格多词全文检索、分类与多标签交叉筛选、多维排序、搜索历史、分页
+ * - 侧栏：热门阅读榜、分类、标签云
  */
 export default function Home() {
   const navigate = useNavigate();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const { posts, allCategories, allTags } = useBlog();
+  const location = useLocation();
+  const openPost = useOpenPost();
+  const { posts, allCategories, allTags, readPostIds } = useBlog();
   const { isAuthenticated, currentUser } = useAuth();
-
-  // 支持从文章详情页点击分类或标签跳转回首页时自动带入初始筛选条件
-  const searchKey = searchParams.toString();
-  const [prevSearchKey, setPrevSearchKey] = useState(searchKey);
-  const [searchInput, setSearchInput] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState(() => searchParams.get('category') || 'ALL');
-  const [selectedTags, setSelectedTags] = useState(() => {
-    const tag = searchParams.get('tag');
-    return tag ? [tag] : [];
-  });
-  const [sortBy, setSortBy] = useState('newest');
-  const [currentPage, setCurrentPage] = useState(1);
-
-  // URL 查询参数变化（如浏览器前进/后退）时同步筛选态，避免在 useEffect 中触发级联渲染
-  if (searchKey !== prevSearchKey) {
-    setPrevSearchKey(searchKey);
-    const paramCat = searchParams.get('category');
-    const paramTag = searchParams.get('tag');
-    if (paramCat) setSelectedCategory(paramCat);
-    if (paramTag) setSelectedTags([paramTag]);
-    setCurrentPage(1);
-  }
-  // 进入页面时的时间，用于问候语与日期行（只取一次，避免渲染中调用 Date）
-  const [now] = useState(() => new Date());
+  const { search, category, tags, sort, page, change, reset } = useListState();
+  const searchRef = useRef(null);
+  const listRef = useRef(null);
   const [searchHistory, setSearchHistory] = useState(() =>
     readStorage(STORAGE_KEYS.SEARCH_HISTORY, ['React 19', '武汉', 'PWA'])
   );
 
-  // 记录搜索历史
-  const recordSearchTerm = (raw) => {
-    const term = (raw || '').trim();
+  // 空闲时先把文章页代码取来，点开封面时不用等
+  useEffect(() => {
+    const timer = setTimeout(() => loadPostDetail().catch(() => {}), 1200);
+    return () => clearTimeout(timer);
+  }, []);
+
+  // 从导航的搜索按钮过来：滚到搜索框并聚焦
+  const focusSearch = location.state?.focusSearch;
+  useEffect(() => {
+    // 刷新页面时历史记录里还留着旧的标记，不再聚焦
+    if (!focusSearch || Date.now() - focusSearch > 3000) return undefined;
+    const timer = setTimeout(() => {
+      searchRef.current?.focus({ preventScroll: true });
+      searchRef.current?.input?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }, 60);
+    return () => clearTimeout(timer);
+  }, [focusSearch]);
+
+  /** 记录搜索历史 */
+  const rememberTerm = (value) => {
+    const term = value.trim();
     if (!term) return;
     setSearchHistory((prev) => {
       const next = [term, ...prev.filter((item) => item !== term)].slice(0, 6);
@@ -77,347 +72,246 @@ export default function Home() {
     });
   };
 
-  const handleSearchChange = (value) => {
-    setSearchInput(value);
-    setCurrentPage(1);
+  const submitSearch = (value) => {
+    change({ search: value });
+    rememberTerm(value);
   };
 
-  const handleSearchSubmit = (value) => {
-    setSearchInput(value);
-    setCurrentPage(1);
-    recordSearchTerm(value);
-  };
+  const toggleTag = (tag) =>
+    change((prev) => ({ tags: prev.tags.includes(tag) ? prev.tags.filter((t) => t !== tag) : [...prev.tags, tag] }));
 
-  const handleCategoryChange = (category) => {
-    setSelectedCategory(category);
-    setCurrentPage(1);
-    if (searchParams.has('category')) {
-      const next = new URLSearchParams(searchParams);
-      if (category === 'ALL') next.delete('category');
-      else next.set('category', category);
-      setSearchParams(next, { replace: true });
-    }
-  };
+  const pickCategory = (value) => change((prev) => ({ category: prev.category === value ? 'ALL' : value }));
 
-  const handleToggleTag = (tag) => {
-    setSelectedTags((prev) => (prev.includes(tag) ? prev.filter((item) => item !== tag) : [...prev, tag]));
-    setCurrentPage(1);
-    if (searchParams.has('tag')) {
-      const next = new URLSearchParams(searchParams);
-      next.delete('tag');
-      setSearchParams(next, { replace: true });
-    }
-  };
+  // 每篇可搜索的文字：标题、摘要、正文（含代码）、作者、分类、标签
+  const searchIndex = useMemo(
+    () =>
+      new Map(
+        posts.map((p) => [
+          p.id,
+          [p.title, p.summary, toSearchText(p.content), p.author, p.category, ...(p.tags || [])].join(' ').toLowerCase(),
+        ])
+      ),
+    [posts]
+  );
 
-  const handleResetFilters = () => {
-    setSearchInput('');
-    setSelectedCategory('ALL');
-    setSelectedTags([]);
-    setSortBy('newest');
-    setCurrentPage(1);
-    if (searchParams.size > 0) {
-      setSearchParams({}, { replace: true });
-    }
-  };
-
-  // 全文检索（标题、摘要、Markdown 清洗后的正文、作者、分类、标签）+ 多维筛选 + 排序
   const filteredPosts = useMemo(() => {
-    const keywords = searchInput.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const keywords = splitKeywords(search);
+    return posts
+      .filter(
+        (p) =>
+          (category === 'ALL' || p.category === category) &&
+          tags.every((t) => (p.tags || []).includes(t)) &&
+          keywords.every((word) => searchIndex.get(p.id).includes(word))
+      )
+      .sort((a, b) => {
+        if (sort === 'oldest') return parseDateTime(a.date) - parseDateTime(b.date);
+        if (sort === 'views') return (b.views || 0) - (a.views || 0);
+        if (sort === 'likes') return (b.likes || 0) - (a.likes || 0);
+        return parseDateTime(b.date) - parseDateTime(a.date);
+      });
+  }, [posts, searchIndex, search, category, tags, sort]);
 
-    const matched = posts.filter((post) => {
-      if (selectedCategory !== 'ALL' && post.category !== selectedCategory) {
-        return false;
-      }
+  // 删除文章后页码可能超出，退到最后一页
+  const currentPage = Math.min(page, Math.max(1, Math.ceil(filteredPosts.length / PAGE_SIZE)));
+  const visiblePosts = filteredPosts.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
-      if (selectedTags.length > 0) {
-        const postTags = post.tags || [];
-        const hasAllTags = selectedTags.every((t) => postTags.includes(t));
-        if (!hasAllTags) return false;
-      }
-
-      if (keywords.length > 0) {
-        const searchable = [
-          post.title,
-          post.summary,
-          stripMarkdown(post.content),
-          post.author,
-          post.category,
-          ...(post.tags || []),
-        ]
-          .join(' ')
-          .toLowerCase();
-        return keywords.every((kw) => searchable.includes(kw));
-      }
-
-      return true;
-    });
-
-    return [...matched].sort((a, b) => {
-      if (sortBy === 'oldest') return parseDateTime(a.date) - parseDateTime(b.date);
-      if (sortBy === 'views') return (b.views || 0) - (a.views || 0);
-      if (sortBy === 'likes') return (b.likes || 0) - (a.likes || 0);
-      return parseDateTime(b.date) - parseDateTime(a.date);
-    });
-  }, [posts, searchInput, selectedCategory, selectedTags, sortBy]);
-
-  // 统计全站文章累计阅读量
-  const totalViews = useMemo(() => posts.reduce((sum, p) => sum + (p.views || 0), 0), [posts]);
-
-  const hasActiveFilters =
-    Boolean(searchInput.trim()) || selectedCategory !== 'ALL' || selectedTags.length > 0 || sortBy !== 'newest';
-
-  // 按当前页码切片输出本页文章列表
-  const paginatedPosts = useMemo(() => {
-    const start = (currentPage - 1) * PAGE_SIZE;
-    return filteredPosts.slice(start, start + PAGE_SIZE);
-  }, [filteredPosts, currentPage]);
-
-  // 统计各分类文章篇数，供筛选下拉框与右侧分类列表复用
-  const categoryCountMap = useMemo(() => {
+  const categoryCounts = useMemo(() => {
     const map = {};
     posts.forEach((p) => {
-      const cat = p.category || '未分类';
-      map[cat] = (map[cat] || 0) + 1;
+      map[p.category] = (map[p.category] || 0) + 1;
     });
     return map;
   }, [posts]);
 
-  // 按浏览量倒序提取热门阅读榜前 4 篇
+  const totalViews = useMemo(() => posts.reduce((sum, p) => sum + (p.views || 0), 0), [posts]);
   const hotPosts = useMemo(() => [...posts].sort((a, b) => (b.views || 0) - (a.views || 0)).slice(0, 4), [posts]);
 
-  const dateLine = `${now.getMonth() + 1} 月 ${now.getDate()} 日 · 星期${WEEKDAYS[now.getDay()]}`;
-  const displayName = currentUser?.profile?.name || currentUser?.username;
-  const keyword = searchInput.trim();
+  const term = search.trim();
+  const isFiltered = Boolean(term) || category !== 'ALL' || tags.length > 0 || sort !== 'newest';
+  const conditions = [term && `“${term}”`, category !== 'ALL' && category, ...tags].filter(Boolean).join('、');
+  const displayName = shortName(currentUser?.profile?.name || currentUser?.username);
+
+  let listTitle = '最近写的';
+  if (isFiltered) listTitle = '找到的文章';
+  else if (currentPage > 1) listTitle = '更早的文章';
 
   return (
     <>
-      <PageHero size="tall" className="home-hero">
-        <div className="home-hero-date on-photo">{dateLine}</div>
-        <h1 className="home-greeting on-photo">
-          {isAuthenticated ? `${greetingWord(now.getHours())}，${displayName}。` : '拾光博客。'}
-        </h1>
-        <p className="home-hero-sub on-photo">
-          {isAuthenticated ? '从 React 路由写到粮道街的热干面，都记在这儿了。' : '写代码，也写武汉。'}
-        </p>
+      {hotPosts.length > 0 ? (
+        <HeroCarousel key={hotPosts.map((p) => p.id).join()} posts={hotPosts} onOpen={openPost} />
+      ) : (
+        <div className="home-no-hero" />
+      )}
+      <SkyBand />
 
-        <div className="home-hero-stats on-photo">
-          <Statistic title="篇文章" value={posts.length} />
-          <Statistic title="个分类" value={Object.keys(categoryCountMap).length} />
-          <Statistic title="次阅读" value={totalViews} />
+      <div className="wrap">
+        <header className="home-hello">
+          <div>
+            <h1>{isAuthenticated ? `${greetingWord()}，${displayName}` : `${greetingWord()}，这里是拾光博客`}</h1>
+            <p className="num">
+              <b>{posts.length}</b> 篇文章，<b>{Object.keys(categoryCounts).length}</b> 个分类，被读过{' '}
+              <b>{totalViews.toLocaleString('en-US')}</b> 次。
+            </p>
+          </div>
+          <div className="home-hello-actions">
+            <Button type="primary" size="large" shape="round" onClick={() => navigate('/write')}>
+              写文章
+            </Button>
+            <Button size="large" shape="round" onClick={() => navigate('/archive')}>
+              归档与统计
+            </Button>
+          </div>
+        </header>
+
+        {/* 全文搜索与筛选 */}
+        <div className="home-find" role="search">
+          <Input
+            ref={searchRef}
+            size="large"
+            allowClear
+            className="home-search"
+            prefix={<SearchIcon />}
+            value={search}
+            onChange={(e) => change({ search: e.target.value })}
+            onPressEnter={(e) => submitSearch(e.target.value)}
+            onBlur={(e) => rememberTerm(e.target.value)}
+            placeholder="标题、正文、作者或标签，用空格隔开多个词"
+            aria-label="搜索文章"
+            enterKeyHint="search"
+          />
+          <Select
+            size="large"
+            className="home-select"
+            value={category}
+            onChange={(value) => change({ category: value })}
+            aria-label="按分类筛选"
+            options={[
+              { value: 'ALL', label: '全部分类' },
+              ...allCategories.map((c) => ({ value: c, label: `${c}（${categoryCounts[c] || 0}）` })),
+            ]}
+          />
+          <Select
+            size="large"
+            className="home-select"
+            value={sort}
+            onChange={(value) => change({ sort: value })}
+            aria-label="排序方式"
+            options={SORT_OPTIONS}
+          />
         </div>
 
-        <div className="home-hero-actions">
-          <Button size="large" shape="round" className="hero-btn-solid" onClick={() => navigate('/write')}>
-            写一篇
-          </Button>
-          <LiquidGlass as="button" type="button" className="hero-glass-btn" onClick={() => navigate('/archive')}>
-            看归档和统计
-          </LiquidGlass>
-        </div>
-      </PageHero>
-
-      <div className="page-sheet home-sheet">
-        <div className="page-container home-page">
-          {/* 全文搜索与筛选 */}
-          <Card className="search-filter-card" variant="borderless">
-            <Row gutter={[10, 10]} align="middle">
-              <Col xs={24} md={12}>
-                <Input.Search
-                  size="large"
-                  allowClear
-                  value={searchInput}
-                  onChange={(e) => handleSearchChange(e.target.value)}
-                  onSearch={handleSearchSubmit}
-                  placeholder="搜标题、正文、作者或标签，空格分隔多个词"
-                  enterButton={
-                    <span>
-                      <SearchOutlined /> 搜索
-                    </span>
-                  }
-                />
-              </Col>
-
-              <Col xs={12} md={5}>
-                <Select
-                  size="large"
-                  style={{ width: '100%' }}
-                  value={selectedCategory}
-                  onChange={handleCategoryChange}
-                  aria-label="按分类筛选"
-                  options={[
-                    { value: 'ALL', label: '全部分类' },
-                    ...allCategories.map((cat) => ({
-                      value: cat,
-                      label: `${cat} (${categoryCountMap[cat] || 0})`,
-                    })),
-                  ]}
-                />
-              </Col>
-
-              <Col xs={12} md={4}>
-                <Select
-                  size="large"
-                  style={{ width: '100%' }}
-                  value={sortBy}
-                  onChange={(v) => {
-                    setSortBy(v);
-                    setCurrentPage(1);
-                  }}
-                  aria-label="排序方式"
-                  options={SORT_OPTIONS}
-                />
-              </Col>
-
-              <Col xs={24} md={3}>
-                <Button size="large" block disabled={!hasActiveFilters} onClick={handleResetFilters}>
-                  重置
-                </Button>
-              </Col>
-            </Row>
-          </Card>
-
-          <div className="search-aux-bar">
-            <div className="search-aux-group">
-              <span className="search-aux-label">最近搜过</span>
-              {searchHistory.map((term) => (
-                <Tag key={term} className="quick-term-tag" onClick={() => handleSearchSubmit(term)}>
-                  {term}
-                </Tag>
+        <div className="home-recent">
+          {isFiltered ? (
+            <>
+              <span>{conditions || '已改变排序'}</span>
+              <button type="button" className="text-link" onClick={reset}>
+                清除筛选
+              </button>
+            </>
+          ) : (
+            <>
+              <span>最近搜过</span>
+              {searchHistory.map((item) => (
+                <button key={item} type="button" className="home-recent-term" onClick={() => submitSearch(item)}>
+                  {item}
+                </button>
               ))}
+            </>
+          )}
+        </div>
+
+        <div className="home-columns">
+          <section ref={listRef} className="home-list">
+            <div className="home-list-head">
+              <h2>{listTitle}</h2>
+              <span className="num" role="status">
+                共 {filteredPosts.length} 篇
+              </span>
             </div>
 
-            {selectedTags.length > 0 && (
-              <div className="search-aux-group">
-                <span className="search-aux-label">已选标签</span>
-                {selectedTags.map((tag) => (
-                  <Tag key={tag} className="selected-filter-tag" closable onClose={() => handleToggleTag(tag)}>
-                    #{tag}
-                  </Tag>
+            {visiblePosts.map((post, i) => (
+              <PostCard
+                key={post.id}
+                post={post}
+                index={i}
+                read={readPostIds.includes(String(post.id))}
+                searchQuery={search}
+                onTagClick={toggleTag}
+                onCategoryClick={pickCategory}
+              />
+            ))}
+
+            {visiblePosts.length > 0 ? (
+              <Pagination
+                className="home-pagination"
+                current={currentPage}
+                pageSize={PAGE_SIZE}
+                total={filteredPosts.length}
+                hideOnSinglePage
+                showSizeChanger={false}
+                onChange={(next) => {
+                  change({ page: next });
+                  listRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+                }}
+              />
+            ) : (
+              <Empty className="home-empty" image={null} description="没有符合条件的文章，换个词试试。">
+                {isFiltered ? (
+                  <Button shape="round" onClick={reset}>
+                    清除筛选
+                  </Button>
+                ) : (
+                  <Button shape="round" onClick={() => navigate('/write')}>
+                    写第一篇
+                  </Button>
+                )}
+              </Empty>
+            )}
+          </section>
+
+          <aside className="home-side">
+            <section>
+              <h2>读的人最多</h2>
+              <ol className="home-hot">
+                {hotPosts.map((post) => (
+                  <li key={post.id}>
+                    <button type="button" onClick={() => openPost(post.id)}>
+                      {post.title}
+                      <small className="num">{(post.views || 0).toLocaleString('en-US')} 次阅读</small>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            </section>
+
+            <section>
+              <h2>分类</h2>
+              {allCategories.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  className="home-category"
+                  aria-pressed={category === c}
+                  onClick={() => pickCategory(c)}
+                >
+                  {c}
+                  <span className="num">{categoryCounts[c] || 0}</span>
+                </button>
+              ))}
+            </section>
+
+            <section>
+              <h2>标签</h2>
+              <div className="home-tags">
+                {allTags.map(({ name, count }) => (
+                  <button key={name} type="button" aria-pressed={tags.includes(name)} onClick={() => toggleTag(name)}>
+                    {name}
+                    <small className="num">{count}</small>
+                  </button>
                 ))}
               </div>
-            )}
-          </div>
-
-          <Row gutter={[{ xs: 0, lg: 48 }, 32]} className="home-main-row">
-            <Col xs={24} lg={17}>
-              <div className="list-status-bar">
-                <h2 className="list-title">{keyword ? '搜索结果' : '全部文章'}</h2>
-                <span className="list-count">
-                  共找到 {filteredPosts.length} 篇{keyword ? `，关键词「${keyword}」` : ''}
-                </span>
-                {selectedCategory !== 'ALL' && (
-                  <Tag className="selected-filter-tag" closable onClose={() => handleCategoryChange('ALL')}>
-                    分类：{selectedCategory}
-                  </Tag>
-                )}
-              </div>
-
-              {paginatedPosts.length > 0 ? (
-                <>
-                  <div className="post-card-list">
-                    {paginatedPosts.map((post, idx) => (
-                      <PostCard
-                        key={post.id}
-                        post={post}
-                        index={idx}
-                        searchQuery={searchInput}
-                        onTagClick={handleToggleTag}
-                        onCategoryClick={handleCategoryChange}
-                      />
-                    ))}
-                  </div>
-
-                  <div className="home-pagination-wrap">
-                    <Pagination
-                      current={currentPage}
-                      pageSize={PAGE_SIZE}
-                      total={filteredPosts.length}
-                      showTotal={(total) => `共 ${total} 篇`}
-                      onChange={(page) => {
-                        setCurrentPage(page);
-                        window.scrollTo({ top: 0, behavior: 'smooth' });
-                      }}
-                    />
-                  </div>
-                </>
-              ) : (
-                <Card className="empty-result-card" variant="borderless">
-                  <Empty description="没有找到符合条件的文章" image={Empty.PRESENTED_IMAGE_SIMPLE}>
-                    <Button type="primary" onClick={handleResetFilters}>
-                      清除筛选条件
-                    </Button>
-                  </Empty>
-                </Card>
-              )}
-            </Col>
-
-            <Col xs={24} lg={7}>
-              <aside className="home-sidebar">
-                <section className="sidebar-section">
-                  <h3 className="sidebar-heading">读的人最多</h3>
-                  <ol className="hot-post-list">
-                    {hotPosts.map((item, idx) => (
-                      <li key={item.id}>
-                        <button type="button" className="hot-post-item" onClick={() => navigate(`/post/${item.id}`)}>
-                          <span className="hot-rank">{idx + 1}</span>
-                          <span className="hot-post-info">
-                            <span className="hot-post-title">{item.title}</span>
-                            <span className="hot-post-meta">{item.views || 0} 次阅读</span>
-                          </span>
-                        </button>
-                      </li>
-                    ))}
-                  </ol>
-                </section>
-
-                <section className="sidebar-section">
-                  <h3 className="sidebar-heading">
-                    标签
-                  </h3>
-                  <div className="sidebar-tag-cloud">
-                    {allTags.map(({ name, count }) => {
-                      const active = selectedTags.includes(name);
-                      return (
-                        <Tag
-                          key={name}
-                          className={`cloud-tag ${active ? 'is-selected' : ''}`}
-                          onClick={() => handleToggleTag(name)}
-                        >
-                          {name}
-                          <span className="cloud-tag-count">{count}</span>
-                        </Tag>
-                      );
-                    })}
-                  </div>
-                </section>
-
-                <section className="sidebar-section">
-                  <h3 className="sidebar-heading">分类</h3>
-                  <div className="sidebar-category-list">
-                    <button
-                      type="button"
-                      className={`sidebar-cat-item ${selectedCategory === 'ALL' ? 'is-active' : ''}`}
-                      onClick={() => handleCategoryChange('ALL')}
-                    >
-                      <span>全部文章</span>
-                      <span className="sidebar-cat-count">{posts.length}</span>
-                    </button>
-                    {allCategories.map((cat) => (
-                      <button
-                        key={cat}
-                        type="button"
-                        className={`sidebar-cat-item ${selectedCategory === cat ? 'is-active' : ''}`}
-                        onClick={() => handleCategoryChange(cat)}
-                      >
-                        <span>{cat}</span>
-                        <span className="sidebar-cat-count">{categoryCountMap[cat] || 0}</span>
-                      </button>
-                    ))}
-                  </div>
-                </section>
-              </aside>
-            </Col>
-          </Row>
+            </section>
+          </aside>
         </div>
       </div>
     </>

@@ -21,25 +21,20 @@ import {
   App as AntdApp,
 } from 'antd';
 import {
-  CrownOutlined,
-  DeleteOutlined,
-  EditOutlined,
   GithubOutlined,
   GlobalOutlined,
   LinkedinOutlined,
   MailOutlined,
-  PlusOutlined,
-  ReloadOutlined,
   SafetyOutlined,
-  SaveOutlined,
   UserOutlined,
 } from '@ant-design/icons';
 import { defaultAboutInfoTemplate } from '../../api/mockData';
 import { useAuth } from '../../context/AuthContext';
 import { useBlog } from '../../context/BlogContext';
+import { Lamp } from '../../components/Brand';
 import { AVATAR_PRESETS, FALLBACK_AVATAR } from '../../utils/avatar';
+import { shortName } from '../../utils/time';
 import './index.css';
-import PageHero from '../../components/PageHero';
 
 const { Title, Paragraph, Text } = Typography;
 
@@ -60,7 +55,7 @@ export default function About() {
   const navigate = useNavigate();
   const { message } = AntdApp.useApp();
   const { currentUser, isAdmin, updateProfile, canManagePost, resetUsers } = useAuth();
-  const { posts, deletePost, syncAuthorName, resetPosts } = useBlog();
+  const { posts, readPostIds, deletePost, syncAuthorName, resetPosts } = useBlog();
 
   const [activeTab, setActiveTab] = useState('profile');
   const [editing, setEditing] = useState(false);
@@ -119,7 +114,7 @@ export default function About() {
       syncAuthorName(currentUser.id, values.name);
     }
     setEditing(false);
-    message.success('个人信息已更新并保存到本地存储！');
+    message.success('资料已保存');
   };
 
   /** 一键恢复全站文章与预设账号至初始演示数据 */
@@ -140,7 +135,8 @@ export default function About() {
       key: 'title',
       render: (text, record) => (
         <Link to={`/post/${record.id}`} className="about-table-link">
-          {text}
+          <Lamp on={readPostIds.includes(String(record.id))} />
+          <span>{text}</span>
         </Link>
       ),
     },
@@ -148,8 +144,8 @@ export default function About() {
       title: '分类',
       dataIndex: 'category',
       key: 'category',
-      width: 110,
-      render: (cat) => <Tag className="about-table-cat">{cat || '未分类'}</Tag>,
+      width: 92,
+      render: (cat) => cat || '未分类',
     },
     ...(isAdmin
       ? [
@@ -157,7 +153,8 @@ export default function About() {
             title: '作者',
             dataIndex: 'author',
             key: 'author',
-            width: 120,
+            width: 80,
+            render: (name) => shortName(name),
           },
         ]
       : []),
@@ -165,27 +162,22 @@ export default function About() {
       title: '发布时间',
       dataIndex: 'date',
       key: 'date',
-      width: 120,
+      width: 106,
       render: (d) => d?.slice(0, 10),
     },
     {
       title: '阅读 / 点赞',
       key: 'metrics',
-      width: 110,
+      width: 100,
       render: (_, r) => `${r.views || 0} / ${r.likes || 0}`,
     },
     {
       title: '操作',
       key: 'actions',
-      width: 130,
+      width: 104,
       render: (_, record) => (
-        <Space size={4}>
-          <Button
-            type="link"
-            size="small"
-            icon={<EditOutlined />}
-            onClick={() => navigate(`/edit/${record.id}`)}
-          >
+        <Space size={0} className="about-table-actions">
+          <Button type="text" size="small" onClick={() => navigate(`/edit/${record.id}`)}>
             编辑
           </Button>
           <Popconfirm
@@ -198,7 +190,7 @@ export default function About() {
               message.success('文章已删除');
             }}
           >
-            <Button type="link" size="small" danger icon={<DeleteOutlined />}>
+            <Button type="text" size="small" danger>
               删除
             </Button>
           </Popconfirm>
@@ -210,51 +202,31 @@ export default function About() {
   const isExternalValid = (url) => url && url !== '#' && /^https?:\/\//i.test(url);
 
   return (
-    <>
-      {/* 照片条作为个人主页封面，头像压在封面下沿 */}
-      <PageHero size="short" className="about-cover" />
-      <div className="page-sheet">
-    <div className="page-container about-page">
-      <Row gutter={[{ xs: 0, lg: 24 }, 24]}>
+    <div className="wrap page-top about-page">
+      <Row gutter={[{ xs: 0, lg: 72 }, 40]}>
         {/* 左侧个人名片栏 */}
-        <Col xs={24} lg={8}>
+        <Col xs={24} lg={7}>
           <Card className="profile-sidebar-card" variant="borderless">
-            <div className="profile-avatar-block">
-              <Avatar
-                size={104}
-                src={profile.avatar || FALLBACK_AVATAR}
-                icon={<UserOutlined />}
-                className="profile-avatar-img"
-              />
-              <h1 className="profile-name">{profile.name}</h1>
-              <div className="profile-handle-row">
-                <span className="profile-handle">@{currentUser?.username}</span>
-                <span className={`profile-role-badge ${isAdmin ? 'is-admin' : ''}`}>
-                  {isAdmin ? <CrownOutlined /> : <UserOutlined />}
-                  {isAdmin ? '管理员' : '作者'}
-                </span>
-              </div>
-              <Paragraph className="profile-intro-text">{profile.intro}</Paragraph>
+            <Avatar size={96} src={profile.avatar || FALLBACK_AVATAR} icon={<UserOutlined />} className="profile-avatar" />
+            <h1 className="profile-name">{shortName(profile.name)}</h1>
+            <p className="profile-handle">
+              @{currentUser?.username}，{isAdmin ? '管理员' : '作者'}
+            </p>
+            <Paragraph className="profile-intro">{profile.intro}</Paragraph>
 
-              <Button
-                type={editing ? 'default' : 'primary'}
-                block
-                shape="round"
-                icon={<EditOutlined />}
-                onClick={() => {
-                  if (!editing) {
-                    setActiveTab('profile');
-                    setEditing(true);
-                  } else {
-                    setEditing(false);
-                  }
-                }}
-              >
-                {editing ? '取消编辑' : '编辑个人资料'}
-              </Button>
-            </div>
+            <Button
+              type={editing ? 'default' : 'primary'}
+              size="large"
+              shape="round"
+              onClick={() => {
+                if (!editing) setActiveTab('profile');
+                setEditing(!editing);
+              }}
+            >
+              {editing ? '取消编辑' : '编辑个人资料'}
+            </Button>
 
-            <div className="profile-stats-mini">
+            <div className="profile-stats">
               <Statistic title="篇文章" value={myPosts.length} />
               <Statistic title="次阅读" value={myTotalViews} />
               <Statistic title="个赞" value={myTotalLikes} />
@@ -303,7 +275,7 @@ export default function About() {
         </Col>
 
         {/* 右侧主体功能 Tabs */}
-        <Col xs={24} lg={16}>
+        <Col xs={24} lg={17}>
           <Card className="about-main-card" variant="borderless">
             <Tabs
               className="about-tabs"
@@ -313,7 +285,7 @@ export default function About() {
               items={[
                 {
                   key: 'profile',
-                  label: editing ? '编辑个人信息' : '个人资料与简介',
+                  label: editing ? '编辑个人信息' : '个人资料',
                   children: editing ? (
                     <Form
                       form={form}
@@ -434,7 +406,7 @@ export default function About() {
                       </Row>
 
                       <Space>
-                        <Button type="primary" htmlType="submit" icon={<SaveOutlined />}>
+                        <Button type="primary" htmlType="submit">
                           保存个人信息
                         </Button>
                         <Button onClick={() => setEditing(false)}>取消</Button>
@@ -451,7 +423,6 @@ export default function About() {
 
                       <Descriptions
                         column={{ xs: 1, sm: 2 }}
-                        bordered
                         size="small"
                         className="profile-descriptions"
                       >
@@ -496,20 +467,19 @@ export default function About() {
                 {
                   key: 'posts',
                   label: isAdmin
-                    ? `全站文章管理 (${manageablePosts.length})`
-                    : `我的文章 (${manageablePosts.length})`,
+                    ? `全站文章 ${manageablePosts.length}`
+                    : `我的文章 ${manageablePosts.length}`,
                   children: (
                     <div>
                       <div className="about-posts-toolbar">
                         <Text type="secondary">
                           {isAdmin
-                            ? '当前为管理员身份，可管理全站所有作者的文章。'
-                            : '当前为普通作者身份，可管理自己发布的文章。'}
+                            ? '你是管理员，可以管理所有人的文章。'
+                            : '你是作者，可以管理自己发布的文章。'}
                         </Text>
                         <Button
                           type="primary"
                           size="small"
-                          icon={<PlusOutlined />}
                           onClick={() => navigate('/write')}
                         >
                           写新文章
@@ -537,7 +507,7 @@ export default function About() {
                 },
                 {
                   key: 'permissions',
-                  label: '角色权限与数据管理',
+                  label: '权限与数据',
                   children: (
                     <Space orientation="vertical" size={16} style={{ width: '100%' }}>
                       <Alert
@@ -551,15 +521,14 @@ export default function About() {
                         }
                         description={
                           isAdmin
-                            ? '你拥有站点最高内容管理权限：可以访问全部受保护路由（写文章、归档、我的），并可编辑或删除全站任意文章。'
-                            : '你可以访问所有受保护路由（写文章、归档、我的），发布新文章并管理自己的作品；他人文章仅支持阅读与点赞，不可越权编辑或删除。'
+                            ? '可以打开写文章、归档、我的这些需要登录的页面，也可以编辑或删除全站任何一篇文章。'
+                            : '可以打开写文章、归档、我的这些需要登录的页面，发布文章并管理自己写的；别人的文章只能阅读和点赞，不能编辑或删除。'
                         }
                       />
 
-                      <Card size="small" title="本地 Mock 数据维护">
+                      <Card size="small" title="演示数据">
                         <Paragraph type="secondary" style={{ marginBottom: 14 }}>
-                          本博客采用客户端 Mock 数据 + <code>localStorage</code>{' '}
-                          持久化架构。如果演示测试过程中修改或删除了过多内容，可一键恢复到初始精选文章与默认账号。
+                          文章和账号都存在这个浏览器的 <code>localStorage</code> 里。改乱了可以一键恢复到最初的文章和账号。
                         </Paragraph>
                         <Popconfirm
                           title="确定重置为初始演示数据吗？"
@@ -568,7 +537,7 @@ export default function About() {
                           cancelText="取消"
                           onConfirm={handleResetDemoData}
                         >
-                          <Button icon={<ReloadOutlined />}>重置初始演示数据</Button>
+                          <Button>重置初始演示数据</Button>
                         </Popconfirm>
                       </Card>
                     </Space>
@@ -580,7 +549,5 @@ export default function About() {
         </Col>
       </Row>
     </div>
-      </div>
-    </>
   );
 }

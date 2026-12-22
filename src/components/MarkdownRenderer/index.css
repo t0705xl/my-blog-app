@@ -1,216 +1,206 @@
-/* 正文排版：16.5px / 1.85，行宽约 40 个字 */
+/* 正文排版：17px / 1.9，行宽约 40 个字 */
 .markdown-body {
-  max-width: 40em;
-  color: var(--text-primary);
-  font-size: 16.5px;
-  line-height: 1.85;
-  word-break: break-word;
+  max-width: 680px;
+  font-size: 17px;
+  line-height: 1.9;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.markdown-body > * {
+  margin: 1.05em 0 0;
 }
 
 .markdown-body > *:first-child {
   margin-top: 0;
 }
 
-.markdown-body > *:last-child {
-  margin-bottom: 0;
+.markdown-body h1,
+.markdown-body h2 {
+  margin-top: 1.9em;
+  font-size: 26px;
+  font-weight: calc(var(--heading-weight) - 20);
+  line-height: 1.35;
+  letter-spacing: -0.005em;
 }
 
-.markdown-body h1,
-.markdown-body h2,
 .markdown-body h3,
 .markdown-body h4 {
-  color: var(--text-primary);
-  line-height: 1.45;
-  scroll-margin-top: calc(var(--header-height) + 20px);
-}
-
-.markdown-body h1 {
-  font-size: 1.5em;
-  font-weight: 700;
-  margin: 1.8em 0 0.6em;
-}
-
-.markdown-body h2 {
-  font-size: 1.3em;
-  font-weight: 700;
-  margin: 2em 0 0.6em;
-}
-
-.markdown-body h3 {
-  font-size: 1.08em;
+  margin-top: 1.7em;
+  font-size: 20px;
   font-weight: 650;
-  margin: 1.6em 0 0.4em;
+  line-height: 1.4;
 }
 
 .markdown-body h4 {
-  font-size: 1em;
-  font-weight: 650;
-  margin: 1.4em 0 0.4em;
-}
-
-.markdown-body p {
-  margin: 0.85em 0;
-  color: var(--text-primary);
+  font-size: 17px;
 }
 
 .markdown-body strong {
-  color: var(--text-primary);
   font-weight: 650;
 }
 
 .markdown-body ul,
 .markdown-body ol {
-  margin: 0.85em 0;
-  padding-left: 1.5em;
+  padding-left: 1.4em;
 }
 
 .markdown-body li {
-  margin: 0.35em 0;
-}
-
-.markdown-body li::marker {
-  color: var(--text-muted);
-}
-
-.markdown-body li input[type='checkbox'] {
-  margin-right: 7px;
-  accent-color: var(--accent-primary);
-  transform: translateY(1px);
-}
-
-.markdown-body .contains-task-list {
-  list-style: none;
+  margin-top: 0.45em;
   padding-left: 0.2em;
 }
 
-.markdown-body blockquote {
-  margin: 1.2em 0;
-  padding: 2px 0 2px 18px;
-  border-left: 3px solid var(--border-strong);
-  color: var(--text-secondary);
+.markdown-body ul > li {
+  list-style: disc;
 }
 
-.markdown-body blockquote p {
-  margin: 0.4em 0;
-  color: inherit;
+.markdown-body ol > li {
+  list-style: decimal;
 }
 
-.markdown-body hr {
-  border: none;
-  border-top: 1px solid var(--border-subtle);
-  margin: 2em 0;
+.markdown-body li::marker {
+  color: var(--sub);
+}
+
+.markdown-body .contains-task-list {
+  padding-left: 0.2em;
+}
+
+.markdown-body .task-list-item {
+  list-style: none;
+}
+
+.markdown-body li input[type='checkbox'] {
+  margin-right: 8px;
+  accent-color: var(--n2);
+  transform: translateY(1px);
 }
 
 .markdown-body a {
-  color: var(--accent-primary);
+  color: var(--ink);
   text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
+  text-decoration-color: var(--lit);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
 }
 
-.markdown-body a:hover {
-  text-decoration-thickness: 2px;
+.markdown-body blockquote {
+  margin-inline: 0;
+  padding: 16px 20px;
+  border-radius: 16px;
+  background: var(--raise);
+  font-size: 16px;
+  line-height: 1.75;
+}
+
+.markdown-body blockquote > * + * {
+  margin-top: 0.6em;
+}
+
+.markdown-body hr {
+  height: 0;
+  border: 0;
+  border-top: 0.5px solid var(--line);
+  margin: 2.2em 0 1em;
 }
 
 .markdown-body img {
-  max-width: 100%;
-  border-radius: 12px;
-  margin: 1em 0;
+  display: block;
+  width: 100%;
+  border-radius: 16px;
+  filter: brightness(var(--photo-bright));
+}
+
+.md-caption {
+  display: block;
+  margin-top: 10px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--sub);
 }
 
 .markdown-body .md-inline-code {
-  padding: 1px 6px;
-  border-radius: 5px;
-  background: var(--accent-soft);
-  color: var(--text-primary);
+  padding: 0.16em 0.4em;
+  border-radius: 6px;
+  background: var(--fill);
   font-family: var(--font-mono);
   font-size: 0.86em;
 }
 
-/* 代码块：亮暗主题共用一套深色 */
+.markdown-body td .md-inline-code {
+  white-space: nowrap;
+}
+
+/* ===================== 代码块 ===================== */
 .md-code-block {
-  margin: 1.3em 0;
-  border-radius: 14px;
   overflow: hidden;
-  background: #16181c;
+  border-radius: 16px;
+  background: var(--raise);
 }
 
 .md-code-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 5px 8px 5px 16px;
-  background: #1f2227;
+  padding: 6px 8px 0 20px;
 }
 
 .md-code-lang {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: 0.04em;
-  color: #c9c5be;
+  font-size: 13px;
+  color: var(--sub);
 }
 
-.md-code-block .md-code-copy-btn.ant-btn {
-  font-size: 12px;
-  color: #e6e2db;
-}
-
-.md-code-block .md-code-copy-btn.ant-btn:hover {
-  color: #ffffff !important;
-  background: rgba(255, 255, 255, 0.08) !important;
+.md-code-copy-btn.ant-btn {
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 99px;
+  font-size: 14px;
+  color: var(--ink);
 }
 
 .md-code-pre {
   margin: 0;
-  padding: 16px 18px;
+  padding: 4px 20px 18px;
   overflow-x: auto;
-  font-family: var(--font-mono);
-  font-size: 13.5px;
-  line-height: 1.7;
-  color: #e6e2db;
 }
 
 .md-code-pre code {
-  background: transparent !important;
-  color: inherit !important;
-  padding: 0 !important;
-  font-family: inherit;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 1.7;
+  overflow-wrap: normal;
 }
 
-/* 表格：细线，表头用页面底色 */
+/* ===================== 表格 ===================== */
 .md-table-scroll {
-  width: 100%;
   overflow-x: auto;
-  margin: 1.3em 0;
 }
 
 .markdown-body table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14.5px;
+  font-size: 15px;
   line-height: 1.6;
 }
 
 .markdown-body th,
 .markdown-body td {
-  padding: 9px 14px;
-  border-bottom: 1px solid var(--border-subtle);
+  min-width: 112px;
+  padding: 11px 16px 11px 0;
+  border-bottom: 0.5px solid var(--line);
   text-align: left;
+  vertical-align: top;
 }
 
 .markdown-body th {
-  background: var(--bg-page);
-  color: var(--text-primary);
-  font-weight: 650;
-  border-bottom-color: var(--border-strong);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--sub);
 }
 
-.markdown-body td {
-  color: var(--text-secondary);
-}
-
-@media (max-width: 768px) {
-  .markdown-body {
-    font-size: 16px;
+@media (max-width: 600px) {
+  .markdown-body h1,
+  .markdown-body h2 {
+    font-size: 23px;
   }
 }

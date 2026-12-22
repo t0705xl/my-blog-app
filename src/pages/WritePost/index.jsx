@@ -1,31 +1,43 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Button, Col, Form, Input, Popconfirm, Result, Row, Select, Space, App as AntdApp } from 'antd';
-import { DeleteOutlined, SaveOutlined, SendOutlined, ThunderboltOutlined } from '@ant-design/icons';
 import { POPULAR_TAGS } from '../../api/mockData';
 import MarkdownEditor from '../../components/MarkdownEditor';
 import { useAuth } from '../../context/AuthContext';
 import { useBlog } from '../../context/BlogContext';
 import { stripMarkdown } from '../../utils/highlight';
 import { readStorage, removeStorage, STORAGE_KEYS, writeStorage } from '../../utils/storage';
-import LiquidGlass from '../../components/LiquidGlass';
-import PageHero from '../../components/PageHero';
+import { useGoBack } from '../../utils/navigation';
+import { beijingNow, clock, dayLabel, shortName } from '../../utils/time';
 import './index.css';
 
-const pad = (n) => String(n).padStart(2, '0');
+const FIELDS = ['title', 'category', 'tags', 'summary', 'content'];
+const pickFields = (source) => Object.fromEntries(FIELDS.map((key) => [key, source[key]]));
+
+/** 编辑到一半的内容，按文章编号存；离开再回来能接着改 */
+const readEditDraft = (id) => readStorage(STORAGE_KEYS.EDIT_DRAFTS, {})?.[id] || null;
+function writeEditDraft(id, values) {
+  const all = { ...readStorage(STORAGE_KEYS.EDIT_DRAFTS, {}) };
+  if (values) all[id] = values;
+  else delete all[id];
+  writeStorage(STORAGE_KEYS.EDIT_DRAFTS, all);
+}
 
 /**
  * 写文章 / 编辑文章复用页面（受 PrivateRoute 保护）
  * - 新建模式（/write）：自动恢复并实时保存本地草稿，支持从正文一键提取摘要
- * - 编辑模式（/edit/:id）：执行角色与作者归属校验，无权限时展示 403 拦截结果页
+ * - 编辑模式（/edit/:id）：执行角色与作者归属校验，无权限时展示 403；没保存的改动会留着，下次接着改
  */
 export default function WritePost() {
   const { id } = useParams();
   const isEditMode = Boolean(id);
   const navigate = useNavigate();
+  const goBack = useGoBack();
   const { message } = AntdApp.useApp();
   const [form] = Form.useForm();
   const [draftSavedAt, setDraftSavedAt] = useState(null);
+  const [restored, setRestored] = useState(() => isEditMode && Boolean(readEditDraft(id)));
+  const filledFor = useRef(null);
 
   const { currentUser, canManagePost } = useAuth();
   const {
@@ -39,19 +51,17 @@ export default function WritePost() {
 
   const existingPost = isEditMode ? getPostById(id) : null;
 
-  // 编辑模式填充现有数据；新建模式自动恢复本地草稿
+  // 编辑模式填充现有数据（有没保存的改动就用改动过的）；新建模式自动恢复本地草稿。每次打开只填一次
   useEffect(() => {
+    const target = isEditMode ? id : 'new';
+    if (filledFor.current === target) return;
     if (isEditMode) {
       if (existingPost) {
-        form.setFieldsValue({
-          title: existingPost.title,
-          category: existingPost.category,
-          tags: existingPost.tags || [],
-          summary: existingPost.summary,
-          content: existingPost.content,
-        });
+        filledFor.current = target;
+        form.setFieldsValue(readEditDraft(id) || pickFields(existingPost));
       }
     } else {
+      filledFor.current = target;
       const draft = readStorage(STORAGE_KEYS.DRAFT_POST, null);
       if (draft && (draft.title || draft.content)) {
         form.setFieldsValue(draft);
@@ -64,18 +74,13 @@ export default function WritePost() {
         });
       }
     }
-  }, [isEditMode, existingPost, form, allCategories]);
+  }, [isEditMode, id, existingPost, form, allCategories]);
 
   // 编辑模式下校验文章是否存在及当前用户是否有权限编辑
   if (isEditMode && !existingPost) {
     return (
-      <>
-        <PageHero size="short">
-          <h1 className="page-hero-title on-photo">改一改</h1>
-        </PageHero>
-        <div className="page-sheet">
-          <div className="page-container">
-            <Result
+      <div className="wrap page-top">
+        <Result
           status="404"
           title="要编辑的文章不存在"
           subTitle="该文章可能已被删除，请返回首页查看最新文章列表。"
@@ -85,21 +90,14 @@ export default function WritePost() {
             </Button>
           }
         />
-          </div>
-        </div>
-      </>
+      </div>
     );
   }
 
   if (isEditMode && !canManagePost(existingPost)) {
     return (
-      <>
-        <PageHero size="short">
-          <h1 className="page-hero-title on-photo">改一改</h1>
-        </PageHero>
-        <div className="page-sheet">
-          <div className="page-container">
-            <Result
+      <div className="wrap page-top">
+        <Result
           status="403"
           title="无权编辑他人文章"
           subTitle={`该文章作者为「${existingPost.author}」。普通用户仅可编辑自己发布的文章，管理员账号可管理全站文章。`}
@@ -112,19 +110,24 @@ export default function WritePost() {
             </Space>
           }
         />
-          </div>
-        </div>
-      </>
+      </div>
     );
   }
 
-  // 新建模式下自动保存草稿
+  // 边写边存：新文章存成草稿，旧文章存成「没保存的改动」
   const handleValuesChange = (_, allValues) => {
-    if (!isEditMode) {
-      writeStorage(STORAGE_KEYS.DRAFT_POST, allValues);
-      const t = new Date();
-      setDraftSavedAt(`${pad(t.getHours())}:${pad(t.getMinutes())}`);
-    }
+    if (isEditMode) writeEditDraft(id, pickFields(allValues));
+    else writeStorage(STORAGE_KEYS.DRAFT_POST, allValues);
+    setDraftSavedAt(clock(beijingNow().t));
+  };
+
+  /** 丢掉没保存的改动，回到文章现在的样子 */
+  const handleDiscardChanges = () => {
+    writeEditDraft(id, null);
+    form.setFieldsValue(pickFields(existingPost));
+    setRestored(false);
+    setDraftSavedAt(null);
+    message.info('已恢复成文章现在的样子');
   };
 
   /** 从当前 Markdown 正文中清洗语法标记并截取前 140 字作为摘要 */
@@ -162,7 +165,8 @@ export default function WritePost() {
         summary: values.summary,
         content: values.content,
       });
-      message.success('文章修改已保存！');
+      writeEditDraft(existingPost.id, null);
+      message.success('修改已保存');
       navigate(`/post/${existingPost.id}`);
     } else {
       const created = createPost({
@@ -174,7 +178,7 @@ export default function WritePost() {
         author: currentUser?.profile?.name || currentUser?.username,
         authorId: currentUser?.id,
       });
-      message.success('文章发布成功！');
+      message.success('发布成功');
       navigate(`/post/${created.id}`);
     }
   };
@@ -182,6 +186,7 @@ export default function WritePost() {
   /** 编辑模式下删除当前文章并返回首页 */
   const handleDelete = () => {
     if (!existingPost) return;
+    writeEditDraft(existingPost.id, null);
     deletePost(existingPost.id);
     message.success('文章已删除');
     navigate('/');
@@ -191,33 +196,28 @@ export default function WritePost() {
     new Set([...POPULAR_TAGS, ...allTags.map((t) => t.name)])
   ).map((tag) => ({ value: tag, label: tag }));
 
-  const authorName = currentUser?.profile?.name || currentUser?.username;
-  const heroLine = isEditMode
-    ? `正在改：${existingPost.title}（${existingPost.date?.slice(0, 10)} 发布）`
-    : draftSavedAt
-      ? `草稿已保存在这台设备上 · ${draftSavedAt}`
-      : `署名 ${authorName}，草稿会自动保存在这台设备上。`;
+  let status = `署名 ${shortName(currentUser?.profile?.name || currentUser?.username)}，草稿会自动存在这台设备上。`;
+  if (isEditMode) status = `${dayLabel(existingPost.date)}发布的文章。没保存的改动会留在这台设备上。`;
+  if (restored) status = '上次改到一半，已经接着上次的内容打开。';
+  if (draftSavedAt) status = isEditMode ? `改动暂存于 ${draftSavedAt}，还没有发布。` : `草稿已保存，${draftSavedAt}。`;
 
   return (
-    <>
-      <PageHero size="short" className="write-hero">
-        <div className="write-hero-row">
-          <div className="write-hero-text">
-            <h1 className="page-hero-title on-photo">{isEditMode ? '改一改' : '写一篇'}</h1>
-            <p className="page-hero-sub on-photo">{heroLine}</p>
-          </div>
-
-          <div className="write-hero-actions">
-            {!isEditMode && (
-              <Popconfirm title="确定清空当前草稿吗？" okText="清空" cancelText="取消" onConfirm={handleClearDraft}>
-                <span>
-                  <LiquidGlass as="button" type="button" className="hero-glass-btn">
-                    清空草稿
-                  </LiquidGlass>
-                </span>
-              </Popconfirm>
-            )}
-            {isEditMode && (
+    <div className="wrap page-top">
+      <header className="write-head">
+        <div>
+          <h1 className="page-title">{isEditMode ? '编辑文章' : '写文章'}</h1>
+          <p role="status">{status}</p>
+        </div>
+        <div className="write-head-actions">
+          {isEditMode ? (
+            <>
+              {(restored || draftSavedAt) && (
+                <Popconfirm title="放弃没保存的改动吗？" okText="放弃" cancelText="继续改" onConfirm={handleDiscardChanges}>
+                  <Button size="large" shape="round">
+                    放弃改动
+                  </Button>
+                </Popconfirm>
+              )}
               <Popconfirm
                 title="确认删除这篇文章？"
                 description="删除后无法恢复"
@@ -226,28 +226,24 @@ export default function WritePost() {
                 okButtonProps={{ danger: true }}
                 onConfirm={handleDelete}
               >
-                <span>
-                  <LiquidGlass as="button" type="button" className="hero-glass-btn">
-                    <DeleteOutlined /> 删除文章
-                  </LiquidGlass>
-                </span>
+                <Button size="large" shape="round" danger type="text">
+                  删除文章
+                </Button>
               </Popconfirm>
-            )}
-            <Button
-              type="primary"
-              size="large"
-              shape="round"
-              icon={isEditMode ? <SaveOutlined /> : <SendOutlined />}
-              onClick={() => form.submit()}
-            >
-              {isEditMode ? '保存修改' : '发布文章'}
-            </Button>
-          </div>
+            </>
+          ) : (
+            <Popconfirm title="确定清空当前草稿吗？" okText="清空" cancelText="取消" onConfirm={handleClearDraft}>
+              <Button size="large" shape="round">
+                清空草稿
+              </Button>
+            </Popconfirm>
+          )}
+          <Button type="primary" size="large" shape="round" onClick={() => form.submit()}>
+            {isEditMode ? '保存修改' : '发布文章'}
+          </Button>
         </div>
-      </PageHero>
+      </header>
 
-      <div className="page-sheet">
-        <div className="page-container write-post-page">
           <Form
             form={form}
             layout="vertical"
@@ -310,15 +306,9 @@ export default function WritePost() {
               label={
                 <div className="summary-label-row">
                   <span>摘要</span>
-                  <Button
-                    type="link"
-                    size="small"
-                    icon={<ThunderboltOutlined />}
-                    onClick={handleAutoSummary}
-                    style={{ padding: 0 }}
-                  >
+                  <button type="button" className="text-link" onClick={handleAutoSummary}>
                     从正文一键提取
-                  </Button>
+                  </button>
                 </div>
               }
               name="summary"
@@ -349,14 +339,13 @@ export default function WritePost() {
 
             <div className="write-bottom-submit">
               <Space size={12}>
-                <Button size="large" shape="round" onClick={() => navigate(-1)}>
+                <Button size="large" shape="round" onClick={goBack}>
                   取消
                 </Button>
                 <Button
                   type="primary"
                   size="large"
                   shape="round"
-                  icon={isEditMode ? <SaveOutlined /> : <SendOutlined />}
                   htmlType="submit"
                 >
                   {isEditMode ? '保存修改' : '确认发布'}
@@ -364,8 +353,6 @@ export default function WritePost() {
               </Space>
             </div>
           </Form>
-        </div>
-      </div>
-    </>
+    </div>
   );
 }

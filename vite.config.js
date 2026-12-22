@@ -34,8 +34,8 @@ export default defineConfig({
         short_name: '拾光博客',
         description:
           '基于 React 19 + Ant Design 6 的客户端博客系统，支持 Markdown 实时预览、图表统计、暗色模式与离线阅读。',
-        theme_color: '#F5F3EE',
-        background_color: '#F5F3EE',
+        theme_color: '#17203A',
+        background_color: '#17203A',
         display: 'standalone',
         lang: 'zh-CN',
         start_url: './',

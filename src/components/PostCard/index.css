@@ -1,115 +1,197 @@
-/* 文章行：Antd Card 去掉阴影与底色，只留上边细线 */
 .post-card.ant-card {
-  background: transparent;
+  border-top: 0.5px solid var(--line);
   border-radius: 0;
-  border-top: 1px solid var(--border-subtle);
-  box-shadow: none !important;
+  background: none;
+  box-shadow: none;
   cursor: pointer;
 }
 
-.post-card.ant-card .ant-card-body {
-  padding: 22px 0;
+.post-card.ant-card > .ant-card-body {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 186px;
+  align-items: center;
+  gap: 26px;
+  padding: 24px 0;
+  transition: transform 0.1s ease-out;
 }
 
-.post-card-meta {
+.post-card.ant-card > .ant-card-body::before,
+.post-card.ant-card > .ant-card-body::after {
+  display: none;
+}
+
+.post-card:active > .ant-card-body {
+  transform: scale(0.985);
+}
+
+.post-card .cover > * {
+  transition: transform 0.5s var(--ease);
+}
+
+@media (hover: hover) {
+  .post-card:hover .cover > * {
+    transform: scale(1.025);
+  }
+}
+
+/* 日期 */
+.post-card-date {
+  align-self: start;
+  padding-top: 3px;
+  white-space: nowrap;
+}
+
+.post-card-date small {
+  display: block;
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--sub);
+}
+
+.post-card-date small > span,
+.post-card-day {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.post-card .lamp-dot {
+  width: 11px;
+  height: 11px;
+}
+
+/* 桌面上日期写在左边了，这里只留给读屏软件 */
+.post-card-day {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* 文字 */
+.post-card-meta,
+.post-card-foot {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
-  font-size: 12.5px;
-  color: var(--text-muted);
+  gap: 2px 12px;
+  font-size: 14px;
+  color: var(--sub);
+}
+
+.post-card-cat,
+.post-card-tag {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
 }
 
 .post-card-cat {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--accent-primary);
-  font: inherit;
-  font-weight: 650;
-  cursor: pointer;
+  font-weight: 600;
+  color: var(--ink);
 }
 
-.post-card-cat:hover {
+.post-card-cat:hover,
+.post-card-tag:hover {
+  color: var(--ink);
   text-decoration: underline;
-  text-underline-offset: 3px;
+  text-decoration-color: var(--lit);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
 }
 
 .post-card-title {
-  margin: 7px 0 6px;
-  font-size: 18px;
-  font-weight: 600;
+  margin: 5px 0 6px;
+  font-size: 19px;
+  font-weight: calc(var(--heading-weight) - 50);
   line-height: 1.45;
-  color: var(--text-primary);
-  overflow-wrap: anywhere;
-  transition: color 0.2s ease;
+  text-wrap: pretty;
 }
 
-.post-card:hover .post-card-title {
-  color: var(--accent-primary);
+.post-card-title a {
+  text-decoration: none;
 }
 
-.post-card-summary.ant-typography {
-  margin-bottom: 10px !important;
-  font-size: 14.5px;
-  line-height: 1.75;
-  color: var(--text-secondary);
+.post-card-summary {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--sub);
   overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .post-content-hit {
-  margin: 0 0 12px;
-  padding: 2px 0 2px 12px;
-  border-left: 2px solid var(--accent-primary);
-  font-size: 13.5px;
-  line-height: 1.7;
-  color: var(--text-secondary);
+  margin-top: 8px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--sub);
   overflow-wrap: anywhere;
 }
 
-.post-content-hit-label {
-  margin-right: 6px;
-  font-weight: 650;
-  color: var(--accent-primary);
-}
-
-.post-card-footer {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px 16px;
+.post-card-foot {
+  margin-top: 10px;
 }
 
 .post-card-tags {
-  display: flex;
+  display: inline-flex;
   flex-wrap: wrap;
-  gap: 6px;
-  min-width: 0;
 }
 
-.post-tag-chip.ant-tag {
-  margin: 0;
-  max-width: 100%;
-  border: 0;
-  border-radius: 6px;
-  background: var(--bg-subtle);
-  color: var(--text-secondary);
-  font-size: 12px;
-  white-space: normal;
-  word-break: break-all;
-  cursor: pointer;
+.post-card-tag {
+  overflow-wrap: anywhere;
+  text-align: left;
 }
 
-.post-tag-chip.ant-tag:hover {
-  color: var(--accent-primary);
+.post-card-tag + .post-card-tag::before {
+  content: '、';
+  display: inline-block;
 }
 
-.post-card-stats {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12.5px;
-  color: var(--text-muted);
-  white-space: nowrap;
+@media (max-width: 1120px) {
+  .post-card.ant-card > .ant-card-body {
+    grid-template-columns: 44px minmax(0, 1fr) 150px;
+    gap: 20px;
+  }
+}
+
+@media (max-width: 600px) {
+  .post-card.ant-card > .ant-card-body {
+    grid-template-columns: minmax(0, 1fr) 104px;
+    align-items: start;
+    gap: 16px;
+    padding: 20px 0;
+  }
+
+  .post-card-date,
+  .post-card-summary {
+    display: none;
+  }
+
+  .post-card-day {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
+
+  .post-card .cover {
+    margin-top: 4px;
+    aspect-ratio: 1;
+    border-radius: 14px;
+  }
+
+  .post-card-title {
+    font-size: 17px;
+  }
+
+  .post-card-tags {
+    flex-basis: 100%;
+  }
 }

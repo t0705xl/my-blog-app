@@ -1,128 +1,169 @@
-/* 全屏照片上的磨砂登录面板：比浮层更实（.86），保证表单文字对比度 */
-.auth-hero .page-hero-inner {
-  padding-top: calc(var(--header-height) + 24px);
-  padding-bottom: 48px;
-}
-
-.auth-panel.frost-glass {
-  width: min(440px, 100%);
-  padding: 26px 28px 20px;
-  border-radius: 26px;
-  /* 通用磨砂规则用 !important 压住 Antd，这里只改它读取的变量 */
-  --frost-bg: rgba(255, 255, 255, 0.86);
-  color: var(--text-primary);
-  text-shadow: none;
-  box-shadow:
-    inset 1px 1px 0.5px rgba(255, 255, 255, 0.9),
-    0 24px 60px rgba(0, 0, 0, 0.28);
-}
-
-:root[data-theme='dark'] .auth-panel.frost-glass {
-  --frost-bg: rgba(24, 25, 28, 0.86);
-  box-shadow:
-    inset 1px 1px 0.5px rgba(255, 255, 255, 0.12),
-    0 24px 60px rgba(0, 0, 0, 0.5);
-}
-
-.auth-brand {
-  display: flex;
+.auth-page {
+  position: relative;
+  display: grid;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 16px;
+  justify-items: center;
+  min-height: 100vh;
+  padding: 88px 20px 72px;
+  overflow: hidden;
+  background: var(--n0);
 }
 
-.auth-brand .site-brand-mark {
-  width: 40px;
-  height: 40px;
+/* 背景：今天的天光，横向就是一天 24 小时 */
+.auth-sky,
+.auth-sky i {
+  position: absolute;
+  inset: 0;
 }
 
-.auth-brand-name {
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--text-primary);
+.auth-sky i {
+  right: auto;
+  border-radius: 120px 120px 0 0;
 }
 
-.auth-brand-line {
-  margin-top: 1px;
+.auth-sky .auth-sky-0 {
+  background: var(--n1);
+}
+
+.auth-sky .auth-sky-1 {
+  background: var(--n2);
+}
+
+.auth-sky .auth-sky-2 {
+  background: var(--n3);
+}
+
+.auth-sky .auth-sky-3 {
+  background: var(--day);
+}
+
+.auth-sky .auth-sky-lamp {
+  inset: auto auto 58px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--lamp);
+  box-shadow: 0 0 0 5px light-dark(#17203a, #1a1f2b);
+  translate: -50% 0;
+}
+
+.auth-sky-note {
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  padding: 3px 12px;
+  border-radius: 99px;
+  background: light-dark(#17203a, #1a1f2b);
+  color: #fff;
   font-size: 13px;
-  color: var(--text-secondary);
+  white-space: nowrap;
+  translate: -50% 0;
+}
+
+.auth-panel {
+  position: relative;
+  width: min(440px, 100%);
+  padding: 24px 30px 16px;
+  border-radius: 28px;
+  background: var(--bg);
+  box-shadow: 0 18px 50px rgba(10, 16, 34, 0.28);
+}
+
+.auth-brand h1 {
+  margin: 8px 0 4px;
+  font-size: 20px;
+  font-weight: calc(var(--heading-weight) - 40);
+  line-height: 1.35;
 }
 
 .auth-panel .ant-tabs-nav {
+  margin-bottom: 12px;
+}
+
+.auth-panel .ant-form-item-label {
+  padding-bottom: 4px;
+}
+
+.auth-panel .ant-alert {
+  border-radius: 16px;
+}
+
+.auth-panel .ant-form-item {
   margin-bottom: 14px;
 }
 
-.auth-form {
-  margin-top: 4px;
+.auth-switch {
+  margin-top: 10px;
+  font-size: 15px;
+  text-align: center;
+  color: var(--sub);
 }
 
 .password-strength-row {
-  margin-top: -12px;
-  margin-bottom: 16px;
-  font-size: 12px;
-  color: var(--text-muted);
+  margin: -8px 0 14px;
+  font-size: 13px;
+  color: var(--sub);
 }
 
-/* 演示账号：两行简洁列表 */
+/* 演示账号 */
 .auth-demo {
-  margin-top: 18px;
-  padding-top: 12px;
-  border-top: 1px solid var(--border-subtle);
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 0.5px solid var(--line);
+  font-size: 14px;
 }
 
 .auth-demo-title {
-  margin-bottom: 2px;
-  font-size: 12.5px;
-  font-weight: 650;
-  color: var(--text-muted);
+  color: var(--sub);
 }
 
 .demo-account-item {
   display: grid;
-  grid-template-columns: 64px minmax(0, 1fr) auto;
-  align-items: center;
+  grid-template-columns: 58px minmax(0, 1fr) auto;
+  align-items: baseline;
   gap: 8px;
-  padding: 3px 0;
-  font-size: 13px;
+  padding: 4px 0;
 }
 
 .demo-account-name {
-  font-weight: 650;
-  color: var(--text-primary);
-}
-
-.demo-account-meta {
-  color: var(--text-secondary);
-}
-
-.demo-account-meta code {
-  padding: 1px 5px;
-  border-radius: 5px;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--text-primary);
-  background: var(--accent-soft);
-}
-
-.demo-account-item .ant-btn-link {
-  padding: 0;
   font-weight: 600;
 }
 
-@media (max-width: 520px) {
-  .auth-panel.frost-glass {
-    padding: 22px 18px 16px;
-    border-radius: 22px;
+.demo-account-meta {
+  color: var(--sub);
+}
+
+.demo-account-meta code {
+  margin-right: 6px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--ink);
+}
+
+@media (max-width: 860px) {
+  .auth-page {
+    padding-bottom: 150px;
   }
 
-  .demo-account-item {
-    grid-template-columns: 56px minmax(0, 1fr) auto;
-    font-size: 12.5px;
+  .auth-sky-note {
+    bottom: 92px;
+  }
+
+  .auth-sky .auth-sky-lamp {
+    bottom: 126px;
   }
 }
 
-/* 当前 Tab 用正文色、强调色留给下划线：面板压在照片上，强调色文字在深色底图处不到 4.5:1 */
-.auth-panel .ant-tabs .ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn {
-  color: var(--text-primary);
-  font-weight: 650;
+@media (max-width: 600px) {
+  .auth-page {
+    padding-inline: 14px;
+  }
+
+  .auth-panel {
+    padding: 24px 20px 16px;
+  }
+
+  .demo-account-meta code {
+    display: block;
+  }
 }

@@ -31,6 +31,10 @@ function getDefs() {
   svg.style.position = 'absolute';
   svg.style.pointerEvents = 'none';
   defsNode = document.createElementNS(SVG_NS, 'defs');
+  // 模糊会把元素外当成透明，边缘变半透明而漏出底下的原文；链尾用这个滤镜把不透明度补回 1
+  defsNode.innerHTML =
+    '<filter id="liquid-glass-opaque" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">' +
+    '<feColorMatrix values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 0 1"/></filter>';
   svg.appendChild(defsNode);
   document.body.appendChild(svg);
   return defsNode;
@@ -84,7 +88,7 @@ function buildMap(w, h, r, band) {
   return url;
 }
 
-export function useLiquidGlass(ref, { bezel = 18, scale = 34, blur = 1.5 } = {}) {
+export function useLiquidGlass(ref, { bezel = 20, scale = 58 } = {}) {
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || !supportsRefractEnv()) return undefined;
@@ -142,9 +146,23 @@ export function useLiquidGlass(ref, { bezel = 18, scale = 34, blur = 1.5 } = {})
         filter.setAttribute('height', String(h));
         image.setAttribute('width', String(w));
         image.setAttribute('height', String(h));
-        image.setAttribute('href', buildMap(w, h, radius, band));
+        const href = buildMap(w, h, radius, band);
+        image.setAttribute('href', href);
         displace.setAttribute('scale', String(scale));
-        el.style.backdropFilter = `url(#${id}) blur(${blur}px) saturate(185%)`;
+        // 模糊、饱和、明暗都读 CSS 变量，由 data-tone 决定
+        const paint = (nudge) => {
+          el.style.backdropFilter =
+            `url(#${id}) blur(calc(var(--glass-blur) + ${nudge}px)) saturate(var(--glass-sat)) ` +
+            'brightness(var(--glass-bright)) url(#liquid-glass-opaque)';
+        };
+        paint(0);
+        // 位移图是异步解码的，好了以后改一下数值促使重绘，否则首屏可能没有折射
+        const probe = new Image();
+        probe.src = href;
+        probe
+          .decode()
+          .catch(() => {})
+          .then(() => setTimeout(() => filter?.id === id && paint(0.01), 80));
       };
 
       apply();
@@ -163,5 +181,5 @@ export function useLiquidGlass(ref, { bezel = 18, scale = 34, blur = 1.5 } = {})
       mql?.removeEventListener?.('change', onPrefChange);
       teardown();
     };
-  }, [ref, bezel, scale, blur]);
+  }, [ref, bezel, scale]);
 }

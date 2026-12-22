@@ -1,333 +1,310 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Breadcrumb, Button, Card, Col, Popconfirm, Result, Row, App as AntdApp } from 'antd';
-import {
-  ArrowLeftOutlined,
-  ArrowRightOutlined,
-  DeleteOutlined,
-  EditOutlined,
-  HeartFilled,
-  HeartOutlined,
-  ShareAltOutlined,
-} from '@ant-design/icons';
+import { Breadcrumb, Button, Popconfirm, Result, App as AntdApp } from 'antd';
+import BreakText from '../../components/BreakText';
+import { Slide } from '../../components/Cover';
+import { PHOTOS } from '../../components/Cover/fields';
+import { HeartIcon, ShareIcon } from '../../components/Header/icons';
+import LiquidGlass from '../../components/LiquidGlass';
+import { refreshGlass } from '../../components/LiquidGlass/glassTone';
 import MarkdownRenderer from '../../components/MarkdownRenderer';
+import SkyBand from '../../components/SkyBand';
 import { useAuth } from '../../context/AuthContext';
 import { useBlog } from '../../context/BlogContext';
 import { estimateReadingTime, extractHeadings, parseDateTime } from '../../utils/highlight';
-import PageHero from '../../components/PageHero';
+import { useGoBack } from '../../utils/navigation';
+import { clock, dateParts, dayLabel, shortName, sunPhrase } from '../../utils/time';
+import { useReading } from './useReading';
 import './index.css';
 
-// 标题滚到这条线以上即视为「正在读」
-const TOC_ACTIVE_LINE = 120;
-
+/**
+ * 文章详情页（/post/:id）
+ * - 封面铺满页头，下沿是写完那天的天光带，灯停在写完的时刻
+ * - 顶部细线和底部阅读条同步显示进度；读到文末点亮一盏灯，归档图上能看到
+ * - 目录、点赞、复制链接、相邻文章；有权限时可编辑、删除
+ */
 export default function PostDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const goBack = useGoBack();
   const { message } = AntdApp.useApp();
-  const { posts, getPostById, deletePost, incrementViews, toggleLike, likedPostIds } =
-    useBlog();
+  const { posts, getPostById, deletePost, incrementViews, toggleLike, likedPostIds, readPostIds, markRead } = useBlog();
   const { canManagePost } = useAuth();
 
   const post = getPostById(id);
-  const postId = post?.id;
+  const postId = post ? String(post.id) : null;
   const viewedRef = useRef(null);
-  const [readProgress, setReadProgress] = useState(0);
-  const [activeHeadingId, setActiveHeadingId] = useState(null);
+  const contentRef = useRef(null);
+  const endRef = useRef(null);
+  const [tocOpen, setTocOpen] = useState(false);
 
-  // 每次进入新文章详情时记录一次阅读量（防 StrictMode 双触发；组件按 pathname 重新挂载时进度与目录状态自动归零）
+  const headings = useMemo(() => extractHeadings(post?.content || ''), [post?.content]);
+  const wasRead = readPostIds.includes(postId);
+  // 这次打开时刚点亮的，文案和下次再来不同
+  const [justLit, setJustLit] = useState(0);
+  const { barRef, lineRef, activeId } = useReading({
+    contentRef,
+    endRef,
+    enabled: Boolean(postId),
+    onFinish: () => {
+      if (wasRead) return;
+      setJustLit(readPostIds.length + 1);
+      markRead(postId);
+    },
+  });
+
+  // 每次进入新文章详情时记录一次阅读量（防 StrictMode 双触发）
   useEffect(() => {
     if (postId && viewedRef.current !== postId) {
       viewedRef.current = postId;
       incrementViews(postId);
     }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    refreshGlass();
   }, [postId, incrementViews]);
 
   // 根据当前文章动态同步浏览器标签页标题
   useEffect(() => {
-    if (post?.title) {
-      document.title = `${post.title} · 拾光博客`;
-    } else {
-      document.title = '文章不存在 · 拾光博客';
-    }
+    document.title = `${post?.title || '文章不存在'} · 拾光博客`;
   }, [post?.title]);
 
-  // 监听滚动更新顶部阅读进度条
+  // 目录弹层：点别处、按 Esc 关闭
   useEffect(() => {
-    const onScroll = () => {
-      const scrollTop = window.scrollY;
-      const docHeight =
-        document.documentElement.scrollHeight - document.documentElement.clientHeight;
-      setReadProgress(docHeight <= 0 ? 0 : Math.min(100, Math.round((scrollTop / docHeight) * 100)));
-
-      // 目录高亮：最后一个越过阅读线的小节标题
-      let current = null;
-      document.querySelectorAll('.markdown-body h2[id], .markdown-body h3[id]').forEach((el) => {
-        if (el.getBoundingClientRect().top <= TOC_ACTIVE_LINE) current = el.id;
-      });
-      setActiveHeadingId(current);
+    if (!tocOpen) return undefined;
+    const close = (e) => {
+      if (e.type === 'keydown' ? e.key === 'Escape' : !e.target.closest('.reading-bar')) setTocOpen(false);
     };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
-
-  const headings = useMemo(() => extractHeadings(post?.content || ''), [post?.content]);
-
-  const { prevPost, nextPost } = useMemo(() => {
-    if (!post) return { prevPost: null, nextPost: null };
-    const sorted = [...posts].sort(
-      (a, b) => parseDateTime(b.date) - parseDateTime(a.date)
-    );
-    const idx = sorted.findIndex((item) => String(item.id) === String(post.id));
-    return {
-      prevPost: idx > 0 ? sorted[idx - 1] : null,
-      nextPost: idx >= 0 && idx < sorted.length - 1 ? sorted[idx + 1] : null,
+    document.addEventListener('pointerdown', close);
+    document.addEventListener('keydown', close);
+    return () => {
+      document.removeEventListener('pointerdown', close);
+      document.removeEventListener('keydown', close);
     };
-  }, [posts, post]);
+  }, [tocOpen]);
+
+  const { newer, older } = useMemo(() => {
+    const sorted = [...posts].sort((a, b) => parseDateTime(b.date) - parseDateTime(a.date));
+    const at = sorted.findIndex((item) => String(item.id) === postId);
+    return { newer: at > 0 ? sorted[at - 1] : null, older: at >= 0 ? sorted[at + 1] || null : null };
+  }, [posts, postId]);
 
   if (!post) {
     return (
-      <>
-        <PageHero size="short">
-          <div className="detail-hero-bar on-photo">
-            <Breadcrumb
-              items={[
-                { title: <Link to="/">首页</Link> },
-                { title: '文章不存在' },
-              ]}
-            />
-            <Button type="text" icon={<ArrowLeftOutlined />} className="detail-back-btn" onClick={() => navigate(-1)}>
-              返回上一页
+      <div className="wrap page-top">
+        <Result
+          status="404"
+          title="文章不存在或已被删除"
+          subTitle="这个链接里的文章找不到了，可以回首页看看别的。"
+          extra={
+            <Button type="primary" shape="round" onClick={() => navigate('/')}>
+              返回首页
             </Button>
-          </div>
-        </PageHero>
-        <div className="page-sheet">
-          <div className="page-container">
-            <Result
-              status="404"
-              title="文章不存在或已被删除"
-              subTitle="你访问的文章编号未找到，可以返回首页浏览其他精彩内容。"
-              extra={
-                <Button type="primary" onClick={() => navigate('/')}>
-                  返回首页
-                </Button>
-              }
-            />
-          </div>
-        </div>
-      </>
+          }
+        />
+      </div>
     );
   }
 
-  const isLiked = likedPostIds.includes(String(post.id));
+  const isLiked = likedPostIds.includes(postId);
   const manageable = canManagePost(post);
-  const readingMinutes = estimateReadingTime(post.content);
+  const written = dateParts(post.date);
+  const activeHeading = headings.find((h) => h.id === activeId);
 
   const handleLike = () => {
-    const likedNow = toggleLike(post.id);
-    message.success(likedNow ? '感谢点赞支持！' : '已取消点赞');
+    message.success(toggleLike(post.id) ? '谢谢你的赞' : '已取消点赞');
   };
 
   const handleShare = async () => {
     try {
       await navigator.clipboard.writeText(window.location.href);
-      message.success('文章链接已复制到剪贴板');
+      message.success('链接已复制');
     } catch {
-      message.info('当前环境不支持自动复制，请直接复制浏览器地址栏链接');
+      message.info('没能自动复制，请从地址栏复制');
     }
   };
 
   const handleDelete = () => {
     deletePost(post.id);
-    message.success('文章已成功删除');
+    message.success('文章已删除');
     navigate('/');
   };
 
   const scrollToHeading = (headingId) => {
-    const el = document.getElementById(headingId);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+    setTocOpen(false);
+    document.getElementById(headingId)?.scrollIntoView({
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+      block: 'start',
+    });
   };
+
+  const tocItems = headings.map((h) => (
+    <button
+      key={h.id}
+      type="button"
+      className={`toc-link level-${h.level}`}
+      aria-current={activeId === h.id ? 'location' : undefined}
+      onClick={() => scrollToHeading(h.id)}
+    >
+      {h.text}
+    </button>
+  ));
+
+  let endNote = '';
+  if (justLit) endNote = `读完了，亮起第 ${justLit} 盏灯。`;
+  else if (wasRead) endNote = '这篇读过了。';
 
   return (
     <>
-      {/* 顶部 2px 阅读进度条 */}
-      <div className="reading-progress-track" aria-hidden="true">
-        <div className="reading-progress-fill" style={{ width: `${readProgress}%` }} />
-      </div>
+      {/* 顶部阅读进度细线 */}
+      <div className="reading-line" ref={lineRef} aria-hidden="true" />
 
-      <PageHero size="short">
-        <div className="detail-hero-bar on-photo">
-          <Breadcrumb
-            items={[
-              { title: <Link to="/">首页</Link> },
-              {
-                title: post.category ? (
-                  <Link to={`/?category=${encodeURIComponent(post.category)}`}>{post.category}</Link>
-                ) : (
-                  '未分类'
-                ),
-              },
-              { title: '正文' },
-            ]}
-          />
-          <Button type="text" icon={<ArrowLeftOutlined />} className="detail-back-btn" onClick={() => navigate(-1)}>
-            返回上一页
-          </Button>
-        </div>
-      </PageHero>
+      <Slide post={post} solo>
+        <Breadcrumb
+          className="detail-crumb"
+          items={[
+            { title: <Link to="/">首页</Link> },
+            {
+              title: post.category ? (
+                <Link to={`/?category=${encodeURIComponent(post.category)}`}>{post.category}</Link>
+              ) : (
+                '未分类'
+              ),
+            },
+          ]}
+        />
+        <h1>
+          <BreakText text={post.title} balance />
+        </h1>
+        <span className="slide-meta num">
+          <b>{shortName(post.author)}</b>
+          <time dateTime={post.date?.slice(0, 10)}>{dayLabel(post.date)}</time>
+          <span>约 {estimateReadingTime(post.content)} 分钟</span>
+          <span>{(post.views || 0).toLocaleString('en-US')} 次阅读</span>
+        </span>
+      </Slide>
+      <SkyBand date={post.date} />
 
-      <div className="page-sheet">
-        <div className="page-container post-detail-page">
-          <Row gutter={[{ xs: 0, lg: 48 }, 32]}>
-            <Col xs={24} lg={headings.length > 0 ? 18 : 24}>
-              <header className="detail-header">
-                <div className="detail-tag-row">
-                  {post.category ? (
-                    <Link
-                      to={`/?category=${encodeURIComponent(post.category)}`}
-                      className="detail-cat detail-filter-link"
-                    >
-                      {post.category}
-                    </Link>
-                  ) : (
-                    <span className="detail-cat">未分类</span>
-                  )}
-                  {(post.tags || []).map((tag) => (
-                    <Link
-                      key={tag}
-                      to={`/?tag=${encodeURIComponent(tag)}`}
-                      className="detail-sub-tag detail-filter-link"
-                    >
-                      #{tag}
-                    </Link>
-                  ))}
-                </div>
-
-                <h1 className="detail-title">{post.title}</h1>
-
-                <div className="detail-meta-row">
-                  <div className="detail-meta-items">
-                    <span className="detail-meta-author">{post.author}</span>
-                    <span aria-hidden="true">·</span>
-                    <time dateTime={post.date?.slice(0, 10)}>{post.date}</time>
-                    {post.updatedAt && <span>（{post.updatedAt} 改过）</span>}
-                    <span aria-hidden="true">·</span>
-                    <span>约 {readingMinutes} 分钟</span>
-                    <span aria-hidden="true">·</span>
-                    <span>{post.views || 0} 次阅读</span>
-                  </div>
-
-                  {manageable && (
-                    <div className="detail-manage">
-                      <Button size="small" icon={<EditOutlined />} onClick={() => navigate(`/edit/${post.id}`)}>
-                        编辑
-                      </Button>
-                      <Popconfirm
-                        title="确认删除这篇文章？"
-                        description="删除后不可恢复，确定继续吗？"
-                        okText="确认删除"
-                        cancelText="取消"
-                        okButtonProps={{ danger: true }}
-                        onConfirm={handleDelete}
-                      >
-                        <Button size="small" danger icon={<DeleteOutlined />}>
-                          删除
-                        </Button>
-                      </Popconfirm>
-                    </div>
-                  )}
-                </div>
-              </header>
-
-              {post.summary && <p className="detail-summary">{post.summary}</p>}
-
-              {/* Markdown 富格式正文 */}
-              <article className="detail-content-body">
-                <MarkdownRenderer content={post.content} />
-              </article>
-
-              {/* 文末点赞与分享 */}
-              <div className="detail-actions-footer">
-                <div className="detail-manage">
-                  <Button
-                    type={isLiked ? 'primary' : 'default'}
-                    shape="round"
-                    icon={isLiked ? <HeartFilled /> : <HeartOutlined />}
-                    onClick={handleLike}
-                  >
-                    {isLiked ? '已点赞' : '点赞'} · {post.likes || 0}
-                  </Button>
-                  <Button shape="round" icon={<ShareAltOutlined />} onClick={handleShare}>
-                    复制链接
-                  </Button>
-                </div>
-                <span className="detail-post-id">编号 {post.id}</span>
-              </div>
-
-              {/* 上一篇 / 下一篇导航 */}
-              <div className="detail-prev-next">
-                {prevPost ? (
-                  <Card
-                    hoverable
-                    size="small"
-                    className="nav-post-card"
-                    variant="borderless"
-                    onClick={() => navigate(`/post/${prevPost.id}`)}
-                  >
-                    <div className="nav-post-dir">
-                      <ArrowLeftOutlined /> 上一篇
-                    </div>
-                    <div className="nav-post-title">{prevPost.title}</div>
-                  </Card>
-                ) : (
-                  <div />
-                )}
-
-                {nextPost ? (
-                  <Card
-                    hoverable
-                    size="small"
-                    className="nav-post-card align-right"
-                    variant="borderless"
-                    onClick={() => navigate(`/post/${nextPost.id}`)}
-                  >
-                    <div className="nav-post-dir">
-                      下一篇 <ArrowRightOutlined />
-                    </div>
-                    <div className="nav-post-title">{nextPost.title}</div>
-                  </Card>
-                ) : (
-                  <div />
-                )}
-              </div>
-            </Col>
-
-            {/* 右侧固定目录 */}
-            {headings.length > 0 && (
-              <Col xs={24} lg={6}>
-                <aside className="detail-toc-sticky">
-                  <h2 className="toc-heading">本文目录</h2>
-                  <nav className="toc-list" aria-label="文章章节目录">
-                    {headings.map((h) => (
-                      <button
-                        key={h.id}
-                        type="button"
-                        className={`toc-link level-${h.level} ${activeHeadingId === h.id ? 'is-active' : ''}`}
-                        aria-current={activeHeadingId === h.id ? 'location' : undefined}
-                        onClick={() => scrollToHeading(h.id)}
-                      >
-                        {h.text}
-                      </button>
-                    ))}
-                  </nav>
-                </aside>
-              </Col>
+      <article className="wrap detail">
+        <div className="detail-body">
+          <div className="detail-actions">
+            <button type="button" className="text-link" onClick={goBack}>
+              返回上一页
+            </button>
+            {manageable && (
+              <>
+                <button type="button" className="text-link" onClick={() => navigate(`/edit/${post.id}`)}>
+                  编辑
+                </button>
+                <Popconfirm
+                  title="确认删除这篇文章？"
+                  description="删除后不可恢复，确定继续吗？"
+                  okText="确认删除"
+                  cancelText="取消"
+                  okButtonProps={{ danger: true }}
+                  onConfirm={handleDelete}
+                >
+                  <button type="button" className="text-link is-danger">
+                    删除
+                  </button>
+                </Popconfirm>
+              </>
             )}
-          </Row>
+            {post.updatedAt && <span className="detail-updated">{dayLabel(post.updatedAt)}改过</span>}
+          </div>
+
+          {post.summary && <p className="detail-summary">{post.summary}</p>}
+          {PHOTOS[postId] && <p className="md-caption">{PHOTOS[postId].credit}</p>}
+
+          <div className="detail-content" ref={contentRef}>
+            <MarkdownRenderer content={post.content} />
+          </div>
+
+          {(post.tags || []).length > 0 && (
+            <p className="detail-tags">
+              {post.tags.map((tag) => (
+                <Link key={tag} to={`/?tag=${encodeURIComponent(tag)}`}>
+                  {tag}
+                </Link>
+              ))}
+            </p>
+          )}
+
+          {/* 杂志用一个小记号收尾，这里是一盏灯，读到这里才亮 */}
+          <div className={`detail-end ${wasRead ? 'is-on' : ''}`} ref={endRef}>
+            <i aria-hidden="true" />
+            <p>
+              {written && `${dayLabel(post.date)} ${clock(written.t)} 写完，${sunPhrase(post.date)}。`}
+              <span className="detail-end-note">
+                <b role="status">{endNote}</b>
+                <Link to="/archive" state={{ lit: postId }} className="text-link">
+                  在归档里找这盏灯
+                </Link>
+              </span>
+            </p>
+          </div>
+
+          {(newer || older) && (
+            <nav className="detail-neighbours" aria-label="相邻文章">
+              {[
+                ['后一篇', newer],
+                ['前一篇', older],
+              ].map(([label, item]) =>
+                item ? (
+                  <Link key={label} to={`/post/${item.id}`}>
+                    <small>{label}</small>
+                    <BreakText text={item.title} />
+                  </Link>
+                ) : (
+                  <span key={label} />
+                )
+              )}
+            </nav>
+          )}
         </div>
-      </div>
+
+        {/* 右侧吸顶目录 */}
+        {headings.length > 0 && (
+          <nav className="detail-toc" aria-label="目录">
+            {tocItems}
+          </nav>
+        )}
+      </article>
+
+      {/* 底部阅读条：点赞、当前小节与进度、复制链接。放到 body 下，固定定位不受页面动画影响 */}
+      {createPortal(
+        <div className="reading-bar">
+          <LiquidGlass adaptive className="reading-bar-main">
+            <button
+              type="button"
+              className={`reading-like ${isLiked ? 'is-on' : ''}`}
+              onClick={handleLike}
+              aria-label={isLiked ? '取消点赞' : '点赞'}
+              aria-pressed={isLiked}
+            >
+              <HeartIcon />
+              <span className="num">{post.likes || 0}</span>
+            </button>
+            <button
+              type="button"
+              className={`reading-now ${wasRead ? 'is-done' : ''}`}
+              ref={barRef}
+              aria-expanded={tocOpen}
+              disabled={headings.length === 0}
+              onClick={() => setTocOpen((v) => !v)}
+            >
+              <span>{activeHeading?.text || (headings.length ? '目录' : post.title)}</span>
+              <i aria-hidden="true" />
+            </button>
+            <button type="button" className="reading-share" onClick={handleShare} aria-label="复制链接" title="复制链接">
+              <ShareIcon />
+            </button>
+          </LiquidGlass>
+          <div className={`reading-sheet frost ${tocOpen ? 'is-open' : ''}`} inert={!tocOpen}>
+            {tocItems}
+          </div>
+        </div>,
+        document.body
+      )}
     </>
   );
 }

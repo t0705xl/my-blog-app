@@ -64,7 +64,7 @@ export const initialUsers = [
     createdAt: '2025-09-01 09:00:00',
     profile: {
       name: '林深（管理员）',
-      avatar: createLetterAvatar('林', '#0D9488', '#115E59'),
+      avatar: createLetterAvatar('林', '#17203A', '#FFD65C'),
       intro: '前端工程师 / 拾光博客主理人，记录工程实践与技术思考。',
       details:
         '长期关注 React 生态、现代 Web 工程化与人机交互细节。作为站点管理员，负责内容维护、主题迭代以及社区文章审核管理。',
@@ -84,7 +84,7 @@ export const initialUsers = [
     createdAt: '2025-10-15 14:20:00',
     profile: {
       name: 'pigStar',
-      avatar: createLetterAvatar('P', '#F59E0B', '#B45309'),
+      avatar: createLetterAvatar('P', '#D9582A'),
       intro: '热爱美食与代码的全栈学习者，用脚步丈量城市烟火气。',
       details:
         '一边写 React 组件，一边在江城老巷寻找最好吃的热干面。欢迎交流前端学习心得与城市打卡清单！',
@@ -126,6 +126,8 @@ export const initialPosts = [
 - **面窝与鸡冠饺**：刚出锅的外酥里嫩，拿在手里边走边吃最有江湖感。
 
 > 小贴士：热门老店通常在 **7:30 ~ 9:00** 排队最长，错峰 9:30 左右前往体验会舒服很多。
+
+![汉阳街边的早点摊，几个人在等餐](./photos/street.webp "汉阳街边的早点摊。照片：fllee，CC BY-SA 3.0")
 
 ## 午后与正餐：江湖菜与藕汤的温柔
 

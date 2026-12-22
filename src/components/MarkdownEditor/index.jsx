@@ -157,7 +157,7 @@ const TOOLBAR_ITEMS = [
 export default function MarkdownEditor({
   value = '',
   onChange,
-  placeholder = '在这里使用 Markdown 撰写正文，支持上方工具栏快捷插入格式...',
+  placeholder = '用 Markdown 写正文，也可以用上面的按钮插入格式',
 }) {
   const textAreaRef = useRef(null);
   const [viewMode, setViewMode] = useState('split');
@@ -196,7 +196,7 @@ export default function MarkdownEditor({
   return (
     <div className="md-editor-shell">
       {/* 吸顶的液态玻璃工具栏：滚动长文时一直贴在导航下方 */}
-      <LiquidGlass className="md-editor-toolbar" bezel={14} scale={24} blur={6}>
+      <LiquidGlass className="md-editor-toolbar">
         <div className="md-toolbar-left">
           {TOOLBAR_ITEMS.map((btn) => (
             <Tooltip key={btn.key} title={btn.title}>
@@ -266,7 +266,7 @@ export default function MarkdownEditor({
 
       <div className="md-editor-statusbar">
         <span className="md-status-group">
-          <span>字数 {plainLength}</span>
+          <span>{plainLength} 字</span>
           <span>约 {readingMinutes} 分钟读完</span>
         </span>
         <span>支持 GFM 表格、代码块、任务列表</span>

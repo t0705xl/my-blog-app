@@ -1,13 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Alert, Button, Divider, Form, Input, Progress, Tabs, Typography, App as AntdApp } from 'antd';
-import { LockOutlined, MailOutlined, SmileOutlined, UserAddOutlined, UserOutlined } from '@ant-design/icons';
-import { SealMark } from '../../components/Header';
+import { Alert, Button, Form, Input, Progress, Tabs, App as AntdApp } from 'antd';
+import { Wordmark } from '../../components/Brand';
 import { useAuth } from '../../context/AuthContext';
-import PageHero from '../../components/PageHero';
+import { ALTITUDES, CITY, sunOf } from '../../utils/sun';
+import { beijingNow, clock } from '../../utils/time';
 import './index.css';
-
-const { Text } = Typography;
 
 /**
  * 评估密码强度（用于注册时的即时安全提示）
@@ -21,9 +19,32 @@ function evaluatePasswordStrength(pwd = '') {
   if (/\d/.test(pwd)) score += 15;
   if (/[^a-zA-Z0-9]/.test(pwd)) score += 10;
   const percent = Math.min(100, score);
-  if (percent < 45) return { percent, label: '较弱', color: '#ef4444' };
-  if (percent < 75) return { percent, label: '中等', color: '#f59e0b' };
-  return { percent, label: '较强', color: '#10b981' };
+  if (percent < 45) return { percent, label: '较弱', color: '#d9534a' };
+  if (percent < 75) return { percent, label: '中等', color: '#e39c00' };
+  return { percent, label: '较强', color: '#1a9b86' };
+}
+
+/** 登录页的背景：武汉今天的天光，一层层从夜到白天；灯停在现在 */
+function TodaySky() {
+  const now = useMemo(() => beijingNow(), []);
+  const bounds = ALTITUDES.map(sunOf(now.y, now.m, now.d));
+  const [rise, set] = bounds[3];
+  const pct = (t) => `${(t / 24) * 100}%`;
+  return (
+    <div className="auth-sky" aria-hidden="true">
+      {bounds.map(([from, to], i) => (
+        <i
+          key={ALTITUDES[i]}
+          className={`auth-sky-${i}`}
+          style={{ left: pct(from), width: pct(to - from), top: `calc(92px + ${i * 7}vh)` }}
+        />
+      ))}
+      <i className="auth-sky-lamp" style={{ left: pct(now.t) }} />
+      <span className="auth-sky-note">
+        {CITY.name}今天 {clock(rise)} 日出，{clock(set)} 日落，现在 {clock(now.t)}
+      </span>
+    </div>
+  );
 }
 
 const PAGE_LABEL_MAP = {
@@ -96,20 +117,18 @@ export default function Auth() {
   const fillDemoAccount = (username, password) => {
     setActiveTab('login');
     loginForm.setFieldsValue({ username, password });
-    message.info(`已填充演示账号 ${username}，点击「立即登录」即可体验`);
+    message.info(`已填好 ${username}，点「立即登录」就行`);
   };
 
   const pwdStrength = evaluatePasswordStrength(passwordWatch);
 
   return (
-    <PageHero size="full" className="auth-hero">
-      <div className="auth-panel frost-glass">
+    <section className="auth-page" data-field="slide" data-day="d,d" data-night="d,d">
+      <TodaySky />
+      <div className="auth-panel">
         <div className="auth-brand">
-          <SealMark />
-          <div>
-            <div className="auth-brand-name">拾光博客</div>
-            <div className="auth-brand-line">写代码，也写武汉。登录后就能写文章、看归档。</div>
-          </div>
+          <Wordmark height={34} />
+          <h1>登录后就能写文章、看归档</h1>
         </div>
 
         {interceptedName && (
@@ -118,14 +137,13 @@ export default function Auth() {
             showIcon
             style={{ marginBottom: 16 }}
             title={`访问「${interceptedName}」需要先登录`}
-            description="登录成功后将自动重定向返回你刚才访问的页面。"
+            description="登录后会自动回到你刚才要去的页面。"
           />
         )}
 
-          <Tabs
+        <Tabs
             activeKey={activeTab}
             onChange={setActiveTab}
-            centered
             size="large"
             items={[
               {
@@ -150,7 +168,6 @@ export default function Auth() {
                     >
                       <Input
                         size="large"
-                        prefix={<UserOutlined />}
                         placeholder="请输入用户名（如 admin 或 pigStar）"
                         allowClear
                       />
@@ -166,25 +183,22 @@ export default function Auth() {
                     >
                       <Input.Password
                         size="large"
-                        prefix={<LockOutlined />}
                         placeholder="请输入密码"
                       />
                     </Form.Item>
 
                     <Form.Item style={{ marginTop: 24, marginBottom: 8 }}>
-                      <Button type="primary" htmlType="submit" size="large" block>
+                      <Button type="primary" htmlType="submit" size="large" shape="round" block>
                         立即登录
                       </Button>
                     </Form.Item>
 
-                    <Divider plain style={{ margin: '16px 0 8px' }}>
-                      <Text type="secondary" style={{ fontSize: 12 }}>
-                        还没有账号？
-                      </Text>
-                    </Divider>
-                    <Button type="link" block onClick={() => setActiveTab('register')}>
-                      立即免费注册新作者账号
-                    </Button>
+                    <p className="auth-switch">
+                      还没有账号？
+                      <button type="button" className="text-link" onClick={() => setActiveTab('register')}>
+                        注册一个
+                      </button>
+                    </p>
                   </Form>
                 ),
               },
@@ -214,7 +228,6 @@ export default function Auth() {
                     >
                       <Input
                         size="large"
-                        prefix={<UserAddOutlined />}
                         placeholder="3~16 位中英文、数字或下划线"
                       />
                     </Form.Item>
@@ -227,7 +240,6 @@ export default function Auth() {
                     >
                       <Input
                         size="large"
-                        prefix={<SmileOutlined />}
                         placeholder="留空则默认使用用户名"
                       />
                     </Form.Item>
@@ -242,7 +254,6 @@ export default function Auth() {
                     >
                       <Input
                         size="large"
-                        prefix={<MailOutlined />}
                         placeholder="example@domain.com"
                       />
                     </Form.Item>
@@ -257,7 +268,6 @@ export default function Auth() {
                     >
                       <Input.Password
                         size="large"
-                        prefix={<LockOutlined />}
                         placeholder="至少 6 位，建议包含字母与数字"
                         onChange={(e) => setPasswordWatch(e.target.value)}
                       />
@@ -293,13 +303,12 @@ export default function Auth() {
                     >
                       <Input.Password
                         size="large"
-                        prefix={<LockOutlined />}
                         placeholder="请再次输入相同密码"
                       />
                     </Form.Item>
 
                     <Form.Item style={{ marginTop: 20, marginBottom: 0 }}>
-                      <Button type="primary" htmlType="submit" size="large" block>
+                      <Button type="primary" htmlType="submit" size="large" shape="round" block>
                         完成注册并登录
                       </Button>
                     </Form.Item>
@@ -315,23 +324,23 @@ export default function Auth() {
           <div className="demo-account-item">
             <span className="demo-account-name">admin</span>
             <span className="demo-account-meta">
-              <code>admin123</code> · 管理员，可管理全站文章
+              <code>admin123</code> 管理员，能管理全站文章
             </span>
-            <Button size="small" type="link" onClick={() => fillDemoAccount('admin', 'admin123')}>
+            <button type="button" className="text-link" onClick={() => fillDemoAccount('admin', 'admin123')}>
               一键填入
-            </Button>
+            </button>
           </div>
           <div className="demo-account-item">
             <span className="demo-account-name">pigStar</span>
             <span className="demo-account-meta">
-              <code>123456</code> · 作者，只能改自己的文章
+              <code>123456</code> 作者，只能改自己的文章
             </span>
-            <Button size="small" type="link" onClick={() => fillDemoAccount('pigStar', '123456')}>
+            <button type="button" className="text-link" onClick={() => fillDemoAccount('pigStar', '123456')}>
               一键填入
-            </Button>
+            </button>
           </div>
         </div>
       </div>
-    </PageHero>
+    </section>
   );
 }

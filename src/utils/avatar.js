@@ -15,22 +15,14 @@ function escapeXml(text) {
   });
 }
 
-/** 根据首字符和渐变色生成离线可用的矢量圆形头像 */
-export function createLetterAvatar(label = '博', bgFrom = '#C86428', bgTo = '#A34B17') {
+/** 根据首字符生成离线可用的矢量圆形头像 */
+export function createLetterAvatar(label = '博', background = '#33508F', color = '#FFFFFF') {
   const char = escapeXml((label || '博').trim().slice(0, 1).toUpperCase());
   return encodeSvg(`
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
-      <defs>
-        <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="${bgFrom}"/>
-          <stop offset="100%" stop-color="${bgTo}"/>
-        </linearGradient>
-      </defs>
-      <rect width="120" height="120" rx="60" fill="url(#g)"/>
-      <circle cx="94" cy="26" r="18" fill="#ffffff" fill-opacity="0.14"/>
-      <circle cx="24" cy="96" r="12" fill="#ffffff" fill-opacity="0.1"/>
-      <text x="60" y="75" text-anchor="middle" font-size="50" font-weight="700"
-        font-family="PingFang SC, Microsoft YaHei, sans-serif" fill="#ffffff">${char}</text>
+      <rect width="120" height="120" fill="${background}"/>
+      <text x="60" y="79" text-anchor="middle" font-size="54" font-weight="600"
+        font-family="PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="${color}">${char}</text>
     </svg>
   `);
 }
@@ -39,32 +31,32 @@ export const AVATAR_PRESETS = [
   {
     id: 'teal-ink',
     label: '青墨',
-    url: createLetterAvatar('墨', '#14B8A6', '#0F766E'),
+    url: createLetterAvatar('墨', '#0A7773'),
   },
   {
     id: 'slate-code',
     label: '深蓝',
-    url: createLetterAvatar('码', '#3B82F6', '#1D4ED8'),
+    url: createLetterAvatar('码', '#33508F'),
   },
   {
     id: 'amber-sun',
     label: '暖阳',
-    url: createLetterAvatar('光', '#F59E0B', '#D97706'),
+    url: createLetterAvatar('光', '#FFD65C', '#17203A'),
   },
   {
     id: 'rose-petal',
     label: '绯红',
-    url: createLetterAvatar('诗', '#F43F5E', '#BE123C'),
+    url: createLetterAvatar('诗', '#C4446F'),
   },
   {
     id: 'emerald-leaf',
     label: '翠竹',
-    url: createLetterAvatar('竹', '#10B981', '#047857'),
+    url: createLetterAvatar('竹', '#4F7A1F'),
   },
   {
     id: 'indigo-night',
     label: '星夜',
-    url: createLetterAvatar('星', '#6366F1', '#4338CA'),
+    url: createLetterAvatar('星', '#17203A', '#FFD65C'),
   },
 ];
 

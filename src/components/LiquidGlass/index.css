@@ -1,27 +1,126 @@
-/* 液态玻璃：几乎透明的底色 + 四层内高光 + 外阴影。
- * Chromium 上折射由 JS 写入 inline backdrop-filter；这里的 blur 是其他浏览器的磨砂回退。 */
+/* 液态玻璃。折射由 useLiquidGlass 写进行内的 backdrop-filter；这里的 blur 是其他浏览器的磨砂回退。
+ * data-tone 由 glassTone.js 按底下的内容写入：d 通透玻璃配白字，l 通透玻璃配黑字，没有就是常规玻璃。
+ * --k 从 0 到 1：页面往下滚，通透玻璃逐渐变厚。 */
 .liquid-glass {
+  --glass-blur: 12px;
+  --glass-tint: light-dark(rgba(255, 255, 255, 0.62), rgba(72, 72, 72, 0.66));
+  --glass-hl-1: light-dark(rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.2));
+  --glass-hl-2: light-dark(rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.05));
+  --glass-ring: light-dark(rgba(0, 0, 0, 0.07), rgba(0, 0, 0, 0.42));
+  --glass-glow: light-dark(rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0.03));
+  --glass-shadow: light-dark(rgba(0, 0, 0, 0.13), rgba(0, 0, 0, 0.34));
+  --glass-lens: light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.11));
+
   position: relative;
   isolation: isolate;
   border-radius: 999px;
-  background-color: var(--glass-tint);
-  -webkit-backdrop-filter: blur(16px) saturate(180%);
-  backdrop-filter: blur(16px) saturate(180%);
+  color: var(--ink);
+  background: var(--glass-tint);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat)) brightness(var(--glass-bright));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat)) brightness(var(--glass-bright));
   box-shadow:
     inset 1.5px 1.5px 0.5px -0.5px var(--glass-hl-1),
     inset -1px -1px 0.5px -0.5px var(--glass-hl-2),
-    inset 0 0 0 1px var(--glass-ring),
-    inset 0 0 14px var(--glass-inner),
-    var(--glass-shadow);
+    inset 0 0 14px var(--glass-glow),
+    0 0 0 0.5px var(--glass-ring),
+    0 1px 3px light-dark(transparent, rgba(0, 0, 0, 0.22)),
+    0 8px 28px var(--glass-shadow);
   transition:
-    background-color 0.25s ease,
-    box-shadow 0.25s ease;
+    background-color 0.25s,
+    color 0.25s;
 }
 
-@media (prefers-reduced-transparency: reduce) {
-  .liquid-glass {
-    background-color: var(--bg-surface);
+.liquid-glass[data-tone] {
+  --glass-blur: calc(2.5px + 4.5px * var(--k, 0));
+  --glass-sat: 130%;
+  --glass-shadow: rgba(0, 0, 0, 0.18);
+}
+
+.liquid-glass[data-tone='d'] {
+  --glass-bright: var(--glass-bright-clear);
+  --glass-tint: light-dark(
+    rgba(12, 14, 20, calc(0.26 + 0.34 * var(--k, 0))),
+    rgba(20, 20, 20, calc(0.26 + 0.34 * var(--k, 0)))
+  );
+  --glass-hl-1: light-dark(rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0.34));
+  --glass-hl-2: light-dark(rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0.12));
+  --glass-glow: light-dark(rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04));
+  --glass-ring: light-dark(rgba(255, 255, 255, 0.16), rgba(0, 0, 0, 0.3));
+  --glass-lens: light-dark(rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.15));
+  color: light-dark(#fff, #f1efeb);
+}
+
+.liquid-glass[data-tone='l'] {
+  --glass-bright: 1;
+  --glass-tint: rgba(255, 255, 255, calc(0.3 + 0.3 * var(--k, 0)));
+  --glass-hl-1: #fff;
+  --glass-hl-2: rgba(255, 255, 255, 0.8);
+  --glass-ring: rgba(255, 255, 255, 0.16);
+  --glass-lens: rgba(0, 0, 0, 0.1);
+  color: #1d1d1f;
+}
+
+/* 选中块：点了会滑过去，按住可以拖 */
+.glass-segment {
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.glass-segment [data-seg] {
+  position: relative;
+  z-index: 1;
+}
+
+.glass-lens {
+  position: absolute;
+  z-index: 0;
+  top: 5px;
+  bottom: 5px;
+  left: 0;
+  width: 0;
+  border-radius: 99px;
+  background: var(--glass-lens);
+  pointer-events: none;
+  transition:
+    transform 0.55s var(--spring),
+    width 0.4s var(--ease),
+    scale 0.25s var(--ease),
+    background-color 0.25s;
+}
+
+.glass-lens.is-off {
+  opacity: 0;
+}
+
+/* 跟手或跟着轮播走的时候不要过渡 */
+.glass-lens.is-live {
+  transition:
+    scale 0.25s var(--ease),
+    background-color 0.25s;
+}
+
+.glass-lens.is-lifted {
+  scale: 1.1 1.24;
+  background: light-dark(rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0.13));
+  box-shadow:
+    inset 1.5px 1.5px 0.5px -0.5px light-dark(#fff, rgba(255, 255, 255, 0.4)),
+    inset -1px -1px 1px -0.5px light-dark(rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.14)),
+    0 4px 16px light-dark(rgba(0, 0, 0, 0.18), rgba(0, 0, 0, 0.4));
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .liquid-glass,
+  .liquid-glass[data-tone] {
+    --glass-tint: var(--bg);
+    color: var(--ink);
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .liquid-glass {
+    outline: 1px solid var(--ink);
   }
 }

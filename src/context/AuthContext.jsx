@@ -94,7 +94,7 @@ export function AuthProvider({ children }) {
         profile: {
           ...defaultAboutInfoTemplate,
           name: displayName,
-          avatar: createLetterAvatar(displayName, '#C86428', '#A34B17'),
+          avatar: createLetterAvatar(displayName, '#33508F'),
           email: (email || '').trim() || defaultAboutInfoTemplate.email,
           details: `欢迎来到 ${displayName} 的拾光博客主页！`,
         },

@@ -1,0 +1,51 @@
+.brand-glyph {
+  display: block;
+  width: auto;
+  fill: currentColor;
+}
+
+.brand-lamp {
+  fill: light-dark(currentColor, var(--lamp));
+  transition: fill 0.6s ease-in;
+}
+
+/* 主题开关：浅色下是一盏空心的灯，深色下点亮 */
+.lamp-icon .brand-lamp {
+  fill: light-dark(transparent, var(--lamp));
+  stroke: light-dark(currentColor, transparent);
+  stroke-width: 6;
+  transform: scale(0.86);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.numerals {
+  display: block;
+  overflow: hidden;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 10;
+}
+
+.numerals.is-small {
+  stroke-width: 12.5;
+}
+
+.numerals .numeral-fill {
+  fill: currentColor;
+  stroke: none;
+}
+
+/* 没读过是一粒小点，读完长成一盏灯 */
+.lamp-dot {
+  display: block;
+  flex: none;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--dim) 2.5px, transparent 3px);
+}
+
+.lamp-dot.is-on {
+  background: var(--lit);
+}

@@ -1,19 +1,21 @@
-import { lazy, Suspense, useEffect } from 'react';
-import { HashRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef } from 'react';
+import { HashRouter, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
 import { App as AntdApp, ConfigProvider, FloatButton, Spin, theme } from 'antd';
 import zhCN from 'antd/locale/zh_CN';
 import Footer from './components/Footer';
 import Header from './components/Header';
+import { refreshGlass } from './components/LiquidGlass/glassTone';
 import PrivateRoute from './components/PrivateRoute';
 import { AuthProvider } from './context/AuthContext';
 import { BlogProvider } from './context/BlogContext';
 import { ThemeProvider, useTheme } from './context/ThemeContext';
 import Home from './pages/Home';
+import { loadPostDetail } from './utils/navigation';
 import './App.css';
 
 // 按路由懒加载重型页面（Recharts 统计看板、Markdown 编辑器/渲染器等），显著降低首屏体积
 const Auth = lazy(() => import('./pages/Auth'));
-const PostDetail = lazy(() => import('./pages/PostDetail'));
+const PostDetail = lazy(loadPostDetail);
 const WritePost = lazy(() => import('./pages/WritePost'));
 const Archive = lazy(() => import('./pages/Archive'));
 const About = lazy(() => import('./pages/About'));
@@ -21,14 +23,7 @@ const NotFound = lazy(() => import('./pages/NotFound'));
 
 function PageFallback() {
   return (
-    <div
-      style={{
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'center',
-        minHeight: '48vh',
-      }}
-    >
+    <div className="page-loading">
       <Spin size="large" />
     </div>
   );
@@ -46,6 +41,15 @@ function resolvePageTitle(pathname) {
   return '页面未找到 · 拾光博客';
 }
 
+/** 页面代码按需加载，真正显示出来以后再算一次玻璃的深浅 */
+function PageShown() {
+  useEffect(() => refreshGlass(), []);
+  return null;
+}
+
+// 每一条历史记录离开时滚到了哪里
+const scrollPositions = new Map();
+
 /**
  * 路由视图与页面入场动效容器
  * 权限策略：
@@ -53,19 +57,41 @@ function resolvePageTitle(pathname) {
  * - 私有路由（PrivateRoute 登录拦截）：/write、/edit/:id、/archive、/about
  */
 function AppRoutes() {
-  const location = useLocation();
+  const { pathname, key } = useLocation();
+  const navigationType = useNavigationType();
+  const entry = useRef({ key, navigationType });
 
-  // 切换路由时自动回到页面顶部并同步浏览器标签标题
+  useLayoutEffect(() => {
+    entry.current = { key, navigationType };
+  }, [key, navigationType]);
+
+  // 打开新页面从顶部开始；按返回时回到离开的位置。只在换页时执行，同一页里改筛选条件不动滚动位置
+  useLayoutEffect(() => {
+    const opened = entry.current;
+    let y = window.scrollY;
+    const remember = () => {
+      y = window.scrollY;
+    };
+    const target = opened.navigationType === 'POP' ? scrollPositions.get(opened.key) || 0 : 0;
+    window.scrollTo({ top: target, left: 0, behavior: 'instant' });
+    window.addEventListener('scroll', remember, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', remember);
+      // 在这一页里可能又换过地址（比如清除筛选），记到离开前最后那条历史上
+      scrollPositions.set(entry.current.key, y);
+    };
+  }, [pathname]);
+
   useEffect(() => {
-    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-    document.title = resolvePageTitle(location.pathname);
-  }, [location.pathname]);
+    document.title = resolvePageTitle(pathname);
+    refreshGlass();
+  }, [pathname]);
 
   return (
     <div className="app-shell">
       <Header />
       <main className="app-main">
-        <div key={location.pathname} className="route-transition">
+        <div key={pathname} className="route-transition">
           <Suspense fallback={<PageFallback />}>
             <Routes>
               <Route path="/" element={<Home />} />
@@ -107,52 +133,119 @@ function AppRoutes() {
 
               <Route path="*" element={<NotFound />} />
             </Routes>
+            <PageShown />
           </Suspense>
         </div>
       </main>
       <Footer />
-      <FloatButton.BackTop tooltip="回到顶部" className="liquid-glass back-top-glass" />
+      <FloatButton.BackTop tooltip="回到顶部" className="back-top" />
     </div>
   );
 }
 
-/**
- * 根据全局 ThemeContext 动态配置 Ant Design 6 亮/暗算法与中文语言包
- */
 const FONT_STACK =
   "-apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', 'MiSans', 'Noto Sans CJK SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif";
 
+// Ant Design 的令牌要算透明度，不能写 CSS 变量，这里是 App.css 里同一套颜色的实际值
+const PALETTE = {
+  light: {
+    ink: '#1d1d1f', sub: '#63636a', line: '#dedee3', bg: '#ffffff', raise: '#f5f5f7', fill: '#efeff2', fillHover: '#e6e6ea',
+    primary: '#17203a', primaryHover: '#24335c', primaryActive: '#0f1628', onPrimary: '#ffffff', focus: 'rgba(58,82,136,.32)',
+    danger: '#c4151c',
+  },
+  dark: {
+    ink: '#e8e6e3', sub: '#adaba8', line: '#4a4a4a', bg: '#282828', raise: '#313131', fill: '#3b3b3b', fillHover: '#444444',
+    primary: '#e8e6e3', primaryHover: '#f6f4f1', primaryActive: '#d5d3d0', onPrimary: '#232323', focus: 'rgba(147,180,222,.4)',
+    danger: '#f09a92',
+  },
+};
+
+/** 根据全局 ThemeContext 动态配置 Ant Design 6 亮/暗算法与中文语言包 */
 function ThemedApp() {
   const { isDark } = useTheme();
-  const accent = isDark ? '#F0A066' : '#A34B17';
+  const c = PALETTE[isDark ? 'dark' : 'light'];
+
+  useEffect(() => {
+    refreshGlass();
+  }, [isDark]);
 
   return (
     <ConfigProvider
       locale={zhCN}
+      input={{ variant: 'filled' }}
+      textArea={{ variant: 'filled' }}
+      select={{ variant: 'filled' }}
       theme={{
         algorithm: isDark ? theme.darkAlgorithm : theme.defaultAlgorithm,
         token: {
-          colorPrimary: accent,
-          colorInfo: accent,
-          colorLink: accent,
-          borderRadius: 12,
-          colorBgBase: isDark ? '#0F1012' : '#F5F3EE',
-          colorBgContainer: isDark ? '#18191C' : '#FFFFFF',
-          colorBgElevated: isDark ? '#1F2024' : '#FFFFFF',
-          // 暗色下强调色偏亮，主按钮文字改用深墨色才能达到 AA 对比度
-          colorTextLightSolid: isDark ? '#1A1208' : '#FFFFFF',
+          colorPrimary: c.primary,
+          colorPrimaryHover: c.primaryHover,
+          colorPrimaryActive: c.primaryActive,
+          colorPrimaryBg: c.fill,
+          colorPrimaryBgHover: c.fillHover,
+          colorPrimaryBorder: c.line,
+          colorPrimaryText: c.ink,
+          colorInfo: isDark ? '#7f9ac4' : '#3a5288',
+          colorInfoBg: isDark ? '#26364f' : '#e9edf6',
+          colorInfoBorder: 'transparent',
+          colorSuccessBg: c.fill,
+          colorSuccessBorder: 'transparent',
+          colorError: c.danger,
+          colorLink: c.ink,
+          colorLinkHover: c.ink,
+          colorLinkActive: c.sub,
+          colorText: c.ink,
+          colorTextHeading: c.ink,
+          colorTextSecondary: c.sub,
+          colorTextTertiary: c.sub,
+          colorTextDescription: c.sub,
+          colorTextPlaceholder: c.sub,
+          colorIcon: c.sub,
+          colorTextLightSolid: c.onPrimary,
+          colorBgBase: c.bg,
+          colorBgContainer: c.bg,
+          colorBgElevated: isDark ? '#3a3a3a' : '#ffffff',
+          colorBorder: c.line,
+          colorBorderSecondary: c.line,
+          colorFillTertiary: c.fill,
+          colorFillSecondary: c.fillHover,
+          controlItemBgActive: c.fill,
+          controlItemBgActiveHover: c.fillHover,
+          controlOutline: c.focus,
+          borderRadius: 14,
+          borderRadiusLG: 14,
+          fontSize: 15,
+          controlHeight: 40,
+          controlHeightLG: 48,
           fontFamily: FONT_STACK,
         },
         components: {
-          Button: { primaryShadow: 'none', defaultShadow: 'none', dangerShadow: 'none' },
-          Tabs: { itemSelectedColor: accent, inkBarColor: accent, itemHoverColor: accent },
-          Tooltip: { colorTextLightSolid: '#FFFFFF' },
-          Avatar: { colorTextLightSolid: '#FFFFFF' },
-          Badge: { colorTextLightSolid: '#FFFFFF' },
+          Button: {
+            primaryShadow: 'none',
+            defaultShadow: 'none',
+            dangerShadow: 'none',
+            defaultBg: c.fill,
+            defaultBorderColor: 'transparent',
+            defaultHoverBg: c.fillHover,
+            defaultHoverBorderColor: 'transparent',
+            defaultHoverColor: c.ink,
+            defaultActiveBg: c.fillHover,
+            defaultActiveBorderColor: 'transparent',
+            defaultActiveColor: c.ink,
+            contentFontSizeLG: 15,
+          },
+          Tabs: { itemSelectedColor: c.ink, inkBarColor: isDark ? '#ffd65c' : '#ffb31f', itemHoverColor: c.ink, itemColor: c.sub },
+          Tooltip: { colorTextLightSolid: '#ffffff', colorBgSpotlight: isDark ? '#4a4a4a' : '#1d1d1f' },
+          Avatar: { colorTextLightSolid: '#ffffff' },
+          Segmented: { trackBg: c.fill, itemSelectedBg: isDark ? '#565656' : '#ffffff', itemColor: c.sub },
+          Table: { headerBg: 'transparent', headerSplitColor: 'transparent', rowHoverBg: c.fill, colorBgContainer: 'transparent' },
+          Pagination: { itemActiveBg: c.fill, colorPrimary: c.ink, colorPrimaryHover: c.ink },
+          Progress: { defaultColor: c.ink },
         },
       }}
     >
-      <AntdApp message={{ top: 76 }}>
+      {/* 提示要落在导航下面，不能压住它 */}
+      <AntdApp message={{ top: 84 }}>
         <AuthProvider>
           <BlogProvider>
             <HashRouter>

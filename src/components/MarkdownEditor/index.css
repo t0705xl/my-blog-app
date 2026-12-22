@@ -1,138 +1,126 @@
-/* 编辑器外壳：实底；overflow: clip 保留圆角，同时不阻断工具栏吸顶（hidden 会让 sticky 失效） */
+/* 编辑器外壳。overflow: clip 保留圆角，同时不阻断工具栏吸顶（hidden 会让 sticky 失效） */
 .md-editor-shell {
-  border-radius: 16px;
   overflow: clip;
-  background: var(--bg-surface);
-  box-shadow: 0 0 0 1px var(--border-strong);
-  transition: box-shadow 0.2s ease;
+  border-radius: 20px;
+  background: var(--bg);
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 
 .md-editor-shell:focus-within {
-  box-shadow:
-    0 0 0 1px var(--accent-primary),
-    0 0 0 4px var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--focus);
 }
 
-/* 液态玻璃工具栏：吸顶在导航胶囊下方，底下滚过的正文会被折射、模糊 */
+/* 液态玻璃工具栏：吸顶在导航下方，底下滚过的正文会被折射、模糊 */
 .md-editor-toolbar.liquid-glass {
+  --glass-tint: light-dark(rgba(246, 246, 248, 0.84), rgba(62, 62, 62, 0.88));
+
   position: sticky;
-  top: var(--header-height);
+  top: 74px;
   z-index: 5;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 6px 8px;
-  padding: 6px 10px;
-  border-radius: 16px 16px 0 0;
-  /* 比导航胶囊更实一些：底下滚过的是正文，太透会和按钮抢 */
-  background-color: rgba(255, 255, 255, 0.74);
-}
-
-:root[data-theme='dark'] .md-editor-toolbar.liquid-glass {
-  background-color: rgba(24, 25, 28, 0.78);
+  gap: 6px 10px;
+  margin: 8px;
+  padding: 6px 8px;
+  border-radius: 24px;
 }
 
 .md-toolbar-left {
   display: flex;
-  align-items: center;
   flex-wrap: wrap;
+  align-items: center;
   gap: 2px;
 }
 
-.md-editor-toolbar .md-tool-btn.ant-btn,
-.md-editor-toolbar .md-template-btn.ant-btn {
-  height: 30px;
-  min-width: 30px;
+.md-editor-toolbar .ant-btn {
+  min-width: 32px;
+  height: 32px;
   padding: 0 8px;
-  border-radius: 9px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-secondary);
+  border-radius: 99px;
+  font-size: 14px;
 }
 
-.md-editor-toolbar .md-tool-btn.ant-btn:hover,
-.md-editor-toolbar .md-template-btn.ant-btn:hover {
-  color: var(--accent-primary) !important;
-  background: var(--accent-soft) !important;
+.md-editor-toolbar .ant-segmented {
+  border-radius: 99px;
+  background: var(--glass-lens);
+}
+
+.md-editor-toolbar .ant-segmented-item,
+.md-editor-toolbar .ant-segmented-thumb {
+  border-radius: 99px;
+}
+
+.md-editor-toolbar .ant-segmented-item:not(.ant-segmented-item-selected) {
+  color: var(--ink);
 }
 
 .md-editor-body {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   min-height: 420px;
-  border-top: 1px solid var(--border-subtle);
-}
-
-.md-editor-body.mode-edit,
-.md-editor-body.mode-preview {
-  grid-template-columns: 1fr;
 }
 
 .md-editor-body.mode-split {
-  grid-template-columns: 1fr 1fr;
-}
-
-.md-editor-pane {
-  min-width: 0;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
 
 .md-input-pane {
-  padding: 16px 18px;
+  padding: 14px 24px 24px;
 }
 
-.md-editor-body.mode-split .md-input-pane {
-  border-right: 1px solid var(--border-subtle);
-}
-
-.md-textarea {
-  font-family: var(--font-mono) !important;
-  font-size: 14px !important;
-  line-height: 1.8 !important;
-  color: var(--text-primary) !important;
-  background: transparent !important;
-  padding: 0 !important;
-  resize: none !important;
-}
-
-.md-textarea:focus {
-  box-shadow: none !important;
+.md-textarea.ant-input {
+  padding: 0;
+  resize: none;
+  font-family: var(--font-mono);
+  font-size: 15px;
+  line-height: 1.8;
 }
 
 .md-preview-pane {
-  padding: 16px 22px 22px;
-  background: var(--bg-page);
-  max-height: 680px;
+  max-height: 780px;
   overflow-y: auto;
+  padding: 14px 24px 24px;
+}
+
+.mode-split .md-preview-pane {
+  border-left: 1px solid var(--line);
+}
+
+.md-preview-pane .markdown-body {
+  font-size: 16px;
 }
 
 .md-preview-badge {
   margin-bottom: 10px;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  color: var(--text-muted);
+  font-size: 13px;
+  color: var(--sub);
 }
 
 .md-editor-statusbar {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
   flex-wrap: wrap;
-  gap: 6px 16px;
-  padding: 9px 18px;
-  font-size: 12.5px;
-  color: var(--text-muted);
-  border-top: 1px solid var(--border-subtle);
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding: 10px 24px 14px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--sub);
 }
 
 .md-status-group {
-  display: inline-flex;
+  display: flex;
   gap: 16px;
   font-variant-numeric: tabular-nums;
 }
 
-@media (max-width: 768px) {
-  /* 手机上格式按钮一行横向滑动，吸顶时只占两行 */
+@media (max-width: 860px) {
+  .md-editor-toolbar.liquid-glass {
+    top: 70px;
+  }
+
+  /* 手机上格式按钮排成一行横向滑动，吸顶时只占两行 */
   .md-toolbar-left {
     flex: 1 1 100%;
     flex-wrap: nowrap;
@@ -140,22 +128,21 @@
     scrollbar-width: none;
   }
 
-  .md-toolbar-left::-webkit-scrollbar {
-    display: none;
-  }
-
   .md-toolbar-left > * {
     flex-shrink: 0;
   }
-}
 
-@media (max-width: 900px) {
   .md-editor-body.mode-split {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .md-editor-body.mode-split .md-input-pane {
-    border-right: none;
-    border-bottom: 1px solid var(--border-subtle);
+  .mode-split .md-preview-pane {
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+
+  .md-input-pane,
+  .md-preview-pane {
+    padding-inline: 16px;
   }
 }

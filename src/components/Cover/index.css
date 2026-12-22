@@ -1,0 +1,182 @@
+/* ===================== 列表小封面 ===================== */
+.cover {
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 3 / 2;
+  border-radius: 16px;
+  background: var(--fill);
+  box-shadow: inset 0 0 0 0.5px var(--edge);
+}
+
+.cover > svg,
+.cover > img,
+.slide-art > svg,
+.slide-art > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cover > img,
+.slide-art > img {
+  filter: brightness(var(--photo-bright));
+}
+
+.cover text,
+.slide-art text {
+  font-family: var(--font-mono);
+  font-weight: 650;
+}
+
+.cover .art-cjk,
+.slide-art .art-cjk {
+  font-family: inherit;
+}
+
+.cover .art-route {
+  transform: translateX(34px);
+}
+
+/* ===================== 通栏题头 ===================== */
+.slide {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  min-height: clamp(420px, 58vh, 600px);
+  overflow: hidden;
+  background: var(--field);
+  color: var(--field-text);
+}
+
+.slide-wrap {
+  position: relative;
+  z-index: 1;
+  padding-top: 100px;
+  padding-bottom: 42px;
+  pointer-events: none;
+}
+
+.slide-say {
+  width: min(49%, 544px);
+  pointer-events: auto;
+}
+
+/* 往下滚时，字在碰到顶栏之前淡掉，只有图从玻璃底下穿过 */
+.is-melting .slide-wrap {
+  -webkit-mask-image: linear-gradient(to top, #000 calc(var(--melt) - 100px), transparent calc(var(--melt) - 62px));
+  mask-image: linear-gradient(to top, #000 calc(var(--melt) - 100px), transparent calc(var(--melt) - 62px));
+  mask-clip: no-clip;
+}
+
+/* 宽度跟着封面高度走，图不会被上下裁掉，里面的字始终落在顶栏下面 */
+.slide-art {
+  position: absolute;
+  inset: 0 0 0 auto;
+  height: 100%;
+  max-width: 51%;
+  aspect-ratio: 1.9;
+}
+
+.slide-art > svg {
+  height: 120%;
+  margin-top: -3.5%;
+}
+
+.slide-art .art-bleed {
+  width: 640px;
+}
+
+.has-fade .slide-art {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 22%);
+  mask-image: linear-gradient(90deg, transparent, #000 22%);
+}
+
+.has-photo .slide-art::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 150px;
+  background: linear-gradient(rgba(10, 5, 2, 0.66), rgba(10, 5, 2, 0.5) 45%, transparent);
+}
+
+.slide h1,
+.slide h2 {
+  margin: 10px 0 14px;
+  color: inherit;
+  font-size: clamp(27px, min(2.6vw, 5vh), 35px);
+  font-weight: var(--heading-weight);
+  line-height: 1.26;
+  letter-spacing: -0.015em;
+}
+
+.slide-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  font-size: 15px;
+}
+
+.slide-meta b {
+  font-weight: 600;
+}
+
+.slide-summary {
+  display: -webkit-box;
+  overflow: hidden;
+  max-width: 32em;
+  margin-bottom: 22px;
+  font-size: 16px;
+  line-height: 1.7;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+@media (max-width: 860px) {
+  .slide {
+    --art-height: clamp(350px, 52vw, 448px);
+    min-height: 600px;
+  }
+
+  .slide.is-solo {
+    min-height: 0;
+  }
+
+  .slide-wrap {
+    padding: calc(var(--art-height) + 2px) 0 26px;
+  }
+
+  .slide-say {
+    width: 100%;
+  }
+
+  .slide h1,
+  .slide h2 {
+    font-size: 28px;
+  }
+
+  .slide-summary {
+    max-width: none;
+    margin-bottom: 18px;
+    -webkit-line-clamp: 2;
+  }
+
+  .slide-art,
+  .has-fade .slide-art {
+    inset: 0 0 auto;
+    width: 100%;
+    max-width: none;
+    height: var(--art-height);
+    aspect-ratio: auto;
+    -webkit-mask-image: linear-gradient(#000 78%, transparent);
+    mask-image: linear-gradient(#000 78%, transparent);
+  }
+
+  .slide-art > svg {
+    margin-top: -12px;
+  }
+
+  .slide-art .art-route {
+    transform: translateX(34px);
+  }
+}

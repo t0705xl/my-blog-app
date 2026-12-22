@@ -10,6 +10,8 @@ export const STORAGE_KEYS = {
   SEARCH_HISTORY: 'shiguang_blog_search_history_v1',
   LIKED_POSTS: 'shiguang_blog_liked_posts_v1',
   DRAFT_POST: 'shiguang_blog_draft_post_v1',
+  READ_POSTS: 'shiguang_blog_read_posts_v1',
+  EDIT_DRAFTS: 'shiguang_blog_edit_drafts_v1',
 };
 
 export function readStorage(key, fallbackValue) {

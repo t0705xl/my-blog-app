@@ -30,7 +30,7 @@ export default function PrivateRoute({ children, requiredRole, pageName }) {
 
   if (requiredRole && currentUser?.role !== requiredRole) {
     return (
-      <div className="page-container">
+      <div className="wrap page-top">
         <Result
           status="403"
           title="无权限访问"

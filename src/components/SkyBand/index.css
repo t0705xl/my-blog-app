@@ -1,0 +1,63 @@
+.sky-band {
+  position: relative;
+  height: 46px;
+  font-size: 13px;
+  white-space: nowrap;
+  color: var(--sub);
+}
+
+.sky-band-light {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 10px;
+}
+
+.sky-band-knob {
+  position: absolute;
+  z-index: 2;
+  top: 5px;
+  width: 20px;
+  height: 20px;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: var(--lamp);
+  box-shadow: 0 0 0 4px light-dark(#17203a, var(--bg));
+}
+
+.sky-band > [data-at] {
+  position: absolute;
+  top: 22px;
+  line-height: 1.4;
+}
+
+.sky-band b {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* 打开首页时，灯从零点走到现在 */
+.sky-band.is-today .sky-band-knob {
+  animation: day-passes 1.6s 0.25s cubic-bezier(0.5, 0, 0.1, 1) backwards;
+}
+
+@keyframes day-passes {
+  from {
+    left: 0;
+  }
+}
+
+@media (max-width: 600px) {
+  .sky-band-extra {
+    display: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .sky-band-light {
+    forced-color-adjust: none;
+  }
+
+  .sky-band-knob {
+    border: 2px solid;
+  }
+}

@@ -20,6 +20,29 @@ export function stripMarkdown(markdown = '') {
 }
 
 /**
+ * 供全文搜索用的纯文本：只去掉排版符号，保留代码内容和连字符，「data-theme」「vite.config.js」都搜得到
+ */
+export function toSearchText(markdown = '') {
+  return String(markdown)
+    .replace(/!?\[([^\]]*)\]\([^)]+\)/g, '$1')
+    .replace(/^\s*\|?[\s:|-]*-{3,}[\s:|-]*$/gm, ' ')
+    .replace(/```\w*/g, ' ')
+    .replace(/^\s*[-+]\s+(\[[ x]\]\s*)?/gim, ' ')
+    .replace(/^\s*>\s?/gm, ' ')
+    .replace(/^#{1,6}\s+/gm, ' ')
+    .replace(/[`*|~]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * 把搜索框里的内容按空格拆成小写关键词
+ */
+export function splitKeywords(query = '') {
+  return String(query).trim().toLowerCase().split(/\s+/).filter(Boolean);
+}
+
+/**
  * 转义正则表达式特殊字符
  */
 function escapeRegExp(str) {
@@ -56,24 +79,19 @@ export function highlightText(text, query) {
 }
 
 /**
- * 当搜索词命中正文内容时，提取关键词附近的上下文预览片段
+ * 找出「标题和摘要里没有、正文里有」的第一个关键词，返回它附近的一段正文；没有则返回 null
  */
-export function extractContentSnippet(content, query, maxLength = 120) {
-  const plain = stripMarkdown(content);
-  const trimmed = (query || '').trim();
-  if (!trimmed) return plain.slice(0, maxLength);
+export function extractContentSnippet(post, query, before = 24, after = 56) {
+  const shown = `${post.title} ${post.summary}`.toLowerCase();
+  const plain = toSearchText(post.content);
+  const lower = plain.toLowerCase();
+  const term = splitKeywords(query).find((word) => !shown.includes(word) && lower.includes(word));
+  if (!term) return null;
 
-  const firstTerm = trimmed.split(/\s+/).filter(Boolean)[0];
-  if (!firstTerm) return plain.slice(0, maxLength);
-
-  const idx = plain.toLowerCase().indexOf(firstTerm.toLowerCase());
-  if (idx === -1) return null;
-
-  const start = Math.max(0, idx - 32);
-  const end = Math.min(plain.length, idx + maxLength - 32);
-  const prefix = start > 0 ? '…' : '';
-  const suffix = end < plain.length ? '…' : '';
-  return `${prefix}${plain.slice(start, end)}${suffix}`;
+  const at = lower.indexOf(term);
+  const start = Math.max(0, at - before);
+  const end = Math.min(plain.length, at + term.length + after);
+  return `${start > 0 ? '…' : ''}${plain.slice(start, end)}${end < plain.length ? '…' : ''}`;
 }
 
 /**
@@ -88,9 +106,9 @@ export function estimateReadingTime(content = '') {
 }
 
 /**
- * 将标题文本转换为稳定的纯函数锚点 ID（不含可变序号，完全兼容 React 19 严格模式与编译器）
+ * 将标题文本转换为锚点 ID
  */
-export function buildHeadingId(level, rawText = '') {
+function buildHeadingId(level, rawText = '') {
   const clean = String(rawText)
     .replace(/[`*_~[\]]/g, '')
     .trim()
@@ -101,15 +119,27 @@ export function buildHeadingId(level, rawText = '') {
 }
 
 /**
+ * 返回一个按出现顺序取锚点的函数：同名标题从第二个起加 -2、-3，目录才能跳到正确的那一处
+ */
+export function createHeadingIds() {
+  const used = new Map();
+  return (level, rawText) => {
+    const base = buildHeadingId(level, rawText);
+    const n = (used.get(base) || 0) + 1;
+    used.set(base, n);
+    return n === 1 ? base : `${base}-${n}`;
+  };
+}
+
+/**
  * 提取 Markdown 正文中的 H2 / H3 标题用于文章详情页目录导航（TOC）
  */
 export function extractHeadings(markdown = '') {
   const headings = [];
-  const seen = new Set();
-  const lines = String(markdown).split('\n');
+  const nextId = createHeadingIds();
   let inCodeBlock = false;
 
-  for (const line of lines) {
+  for (const line of String(markdown).split('\n')) {
     if (line.trim().startsWith('```')) {
       inCodeBlock = !inCodeBlock;
       continue;
@@ -119,12 +149,8 @@ export function extractHeadings(markdown = '') {
     const match = line.match(/^(#{2,3})\s+(.+)$/);
     if (match) {
       const level = match[1].length;
-      const rawText = match[2].replace(/[`*_~[\]]/g, '').trim();
-      const id = buildHeadingId(level, rawText);
-      if (!seen.has(id)) {
-        seen.add(id);
-        headings.push({ id, level, text: rawText });
-      }
+      const text = match[2].replace(/[`*_~[\]]/g, '').trim();
+      headings.push({ id: nextId(level, text), level, text });
     }
   }
   return headings;
@@ -141,15 +167,8 @@ export function parseDateTime(dateStr) {
 }
 
 /**
- * 格式化当前时间为 YYYY-MM-DD HH:mm:ss
+ * 格式化时间为 YYYY-MM-DD HH:mm:ss（北京时间，和天光图同一套时间）
  */
 export function formatDateTime(date = new Date()) {
-  const pad = (n) => String(n).padStart(2, '0');
-  const y = date.getFullYear();
-  const m = pad(date.getMonth() + 1);
-  const d = pad(date.getDate());
-  const h = pad(date.getHours());
-  const min = pad(date.getMinutes());
-  const s = pad(date.getSeconds());
-  return `${y}-${m}-${d} ${h}:${min}:${s}`;
+  return new Date(date.getTime() + 288e5).toISOString().slice(0, 19).replace('T', ' ');
 }

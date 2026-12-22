@@ -24,6 +24,16 @@ export function BlogProvider({ children }) {
     return Array.isArray(stored) ? stored : [];
   });
 
+  // 读到文末的文章，归档图上亮一盏灯
+  const [readPostIds, setReadPostIds] = useState(() => {
+    const stored = readStorage(STORAGE_KEYS.READ_POSTS, []);
+    return Array.isArray(stored) ? stored : [];
+  });
+
+  useEffect(() => {
+    writeStorage(STORAGE_KEYS.READ_POSTS, readPostIds);
+  }, [readPostIds]);
+
   useEffect(() => {
     writeStorage(STORAGE_KEYS.POSTS, posts);
   }, [posts]);
@@ -93,6 +103,15 @@ export function BlogProvider({ children }) {
   const deletePost = useCallback((id) => {
     setPosts((prev) => prev.filter((post) => String(post.id) !== String(id)));
     setLikedPostIds((prev) => prev.filter((likedId) => String(likedId) !== String(id)));
+    setReadPostIds((prev) => prev.filter((readId) => String(readId) !== String(id)));
+  }, []);
+
+  /**
+   * 标记一篇文章已经读完
+   */
+  const markRead = useCallback((id) => {
+    const strId = String(id);
+    setReadPostIds((prev) => (prev.includes(strId) ? prev : [...prev, strId]));
   }, []);
 
   /**
@@ -148,9 +167,11 @@ export function BlogProvider({ children }) {
   const resetPosts = useCallback(() => {
     setPosts(initialPosts);
     setLikedPostIds([]);
+    setReadPostIds([]);
     writeStorage(STORAGE_KEYS.POSTS, initialPosts);
     writeStorage(STORAGE_KEYS.LIKED_POSTS, []);
     removeStorage(STORAGE_KEYS.DRAFT_POST);
+    removeStorage(STORAGE_KEYS.EDIT_DRAFTS);
   }, []);
 
   /**
@@ -180,6 +201,7 @@ export function BlogProvider({ children }) {
     () => ({
       posts,
       likedPostIds,
+      readPostIds,
       allCategories,
       allTags,
       getPostById,
@@ -188,12 +210,14 @@ export function BlogProvider({ children }) {
       deletePost,
       incrementViews,
       toggleLike,
+      markRead,
       syncAuthorName,
       resetPosts,
     }),
     [
       posts,
       likedPostIds,
+      readPostIds,
       allCategories,
       allTags,
       getPostById,
@@ -202,6 +226,7 @@ export function BlogProvider({ children }) {
       deletePost,
       incrementViews,
       toggleLike,
+      markRead,
       syncAuthorName,
       resetPosts,
     ]
