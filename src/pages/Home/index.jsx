@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Button, Empty, Input, Pagination, Select } from 'antd';
 import HeroCarousel from '../../components/HeroCarousel';
@@ -7,11 +7,14 @@ import SkyBand from '../../components/SkyBand';
 import { SearchIcon } from '../../components/Header/icons';
 import { useAuth } from '../../context/AuthContext';
 import { useBlog } from '../../context/BlogContext';
-import { parseDateTime, splitKeywords, toSearchText } from '../../utils/highlight';
+import { parseDateTime, toSearchText } from '../../utils/highlight';
+import { hasWords, postTexts, useSearchWords } from '../../utils/pinyin';
 import { loadPostDetail, useOpenPost } from '../../utils/navigation';
+import { playClick } from '../../utils/sound';
 import { readStorage, STORAGE_KEYS, writeStorage } from '../../utils/storage';
 import { greetingWord, shortName } from '../../utils/time';
 import { useListState } from './useListState';
+import YearClosing from './YearClosing';
 import './index.css';
 
 const PAGE_SIZE = 5;
@@ -39,6 +42,7 @@ export default function Home() {
   const { search, category, tags, sort, page, change, reset } = useListState();
   const searchRef = useRef(null);
   const listRef = useRef(null);
+  const cardRectsRef = useRef(new Map());
   const [searchHistory, setSearchHistory] = useState(() =>
     readStorage(STORAGE_KEYS.SEARCH_HISTORY, ['React 19', '武汉', 'PWA'])
   );
@@ -77,10 +81,15 @@ export default function Home() {
     rememberTerm(value);
   };
 
-  const toggleTag = (tag) =>
+  const toggleTag = (tag) => {
+    playClick();
     change((prev) => ({ tags: prev.tags.includes(tag) ? prev.tags.filter((t) => t !== tag) : [...prev.tags, tag] }));
+  };
 
-  const pickCategory = (value) => change((prev) => ({ category: prev.category === value ? 'ALL' : value }));
+  const pickCategory = (value) => {
+    playClick();
+    change((prev) => ({ category: prev.category === value ? 'ALL' : value }));
+  };
 
   // 每篇可搜索的文字：标题、摘要、正文（含代码）、作者、分类、标签
   const searchIndex = useMemo(
@@ -94,14 +103,17 @@ export default function Home() {
     [posts]
   );
 
+  // 关键词是拼音时，连同它对应的汉字一起搜
+  const pinyinSources = useMemo(() => posts.map(postTexts), [posts]);
+  const words = useSearchWords(search, pinyinSources);
+
   const filteredPosts = useMemo(() => {
-    const keywords = splitKeywords(search);
     return posts
       .filter(
         (p) =>
           (category === 'ALL' || p.category === category) &&
           tags.every((t) => (p.tags || []).includes(t)) &&
-          keywords.every((word) => searchIndex.get(p.id).includes(word))
+          hasWords(searchIndex.get(p.id), words)
       )
       .sort((a, b) => {
         if (sort === 'oldest') return parseDateTime(a.date) - parseDateTime(b.date);
@@ -109,11 +121,49 @@ export default function Home() {
         if (sort === 'likes') return (b.likes || 0) - (a.likes || 0);
         return parseDateTime(b.date) - parseDateTime(a.date);
       });
-  }, [posts, searchIndex, search, category, tags, sort]);
+  }, [posts, searchIndex, words, category, tags, sort]);
 
   // 删除文章后页码可能超出，退到最后一页
   const currentPage = Math.min(page, Math.max(1, Math.ceil(filteredPosts.length / PAGE_SIZE)));
   const visiblePosts = filteredPosts.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+  const visibleOrderKey = visiblePosts.map((p) => p.id).join(',');
+
+  // FLIP 物理平滑列表重排：筛选、排序切换时让保留的文章卡片丝滑挪移到新位置
+  useLayoutEffect(() => {
+    const container = listRef.current;
+    if (!container) return;
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const prevRects = cardRectsRef.current;
+    const nextRects = new Map();
+    const cards = container.querySelectorAll('.post-card[data-post-id]');
+
+    cards.forEach((el) => {
+      const id = el.dataset.postId;
+      const rect = el.getBoundingClientRect();
+      nextRects.set(id, rect.top);
+      if (reduced || prevRects.size === 0) return;
+      const oldTop = prevRects.get(id);
+      if (oldTop === undefined) {
+        el.animate(
+          [
+            { opacity: 0, transform: 'translateY(10px)' },
+            { opacity: 1, transform: 'none' },
+          ],
+          { duration: 320, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+        );
+      } else {
+        const dy = oldTop - rect.top;
+        if (Math.abs(dy) > 2 && Math.abs(dy) < 900) {
+          el.animate(
+            [{ transform: `translateY(${dy}px)` }, { transform: 'none' }],
+            { duration: 380, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+          );
+        }
+      }
+    });
+
+    cardRectsRef.current = nextRects;
+  }, [visibleOrderKey]);
 
   const categoryCounts = useMemo(() => {
     const map = {};
@@ -163,7 +213,7 @@ export default function Home() {
           </div>
         </header>
 
-        {/* 全文搜索与筛选 */}
+        {/* 全文搜索与筛选工具条 */}
         <div className="home-find" role="search">
           <Input
             ref={searchRef}
@@ -171,11 +221,21 @@ export default function Home() {
             allowClear
             className="home-search"
             prefix={<SearchIcon />}
+            suffix={
+              <button
+                type="button"
+                className="home-kbd-btn"
+                title="打开快速命令面板（Ctrl+K / ⌘K）"
+                onClick={() => window.dispatchEvent(new CustomEvent('shiguang:open-cmd'))}
+              >
+                ⌘K
+              </button>
+            }
             value={search}
             onChange={(e) => change({ search: e.target.value })}
             onPressEnter={(e) => submitSearch(e.target.value)}
             onBlur={(e) => rememberTerm(e.target.value)}
-            placeholder="标题、正文、作者或标签，用空格隔开多个词"
+            placeholder="标题、正文、标签或拼音，用空格隔开多个词"
             aria-label="搜索文章"
             enterKeyHint="search"
           />
@@ -234,8 +294,10 @@ export default function Home() {
                 key={post.id}
                 post={post}
                 index={i}
+                featured={!isFiltered && currentPage === 1 && i === 0}
                 read={readPostIds.includes(String(post.id))}
                 searchQuery={search}
+                highlight={words.flat().join(' ')}
                 onTagClick={toggleTag}
                 onCategoryClick={pickCategory}
               />
@@ -273,11 +335,16 @@ export default function Home() {
             <section>
               <h2>读的人最多</h2>
               <ol className="home-hot">
-                {hotPosts.map((post) => (
+                {hotPosts.map((post, i) => (
                   <li key={post.id}>
                     <button type="button" onClick={() => openPost(post.id)}>
-                      {post.title}
-                      <small className="num">{(post.views || 0).toLocaleString('en-US')} 次阅读</small>
+                      <span className="home-hot-rank num" aria-hidden="true">
+                        0{i + 1}
+                      </span>
+                      <span className="home-hot-text">
+                        {post.title}
+                        <small className="num">{(post.views || 0).toLocaleString('en-US')} 次阅读</small>
+                      </span>
                     </button>
                   </li>
                 ))}
@@ -286,18 +353,23 @@ export default function Home() {
 
             <section>
               <h2>分类</h2>
-              {allCategories.map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  className="home-category"
-                  aria-pressed={category === c}
-                  onClick={() => pickCategory(c)}
-                >
-                  {c}
-                  <span className="num">{categoryCounts[c] || 0}</span>
-                </button>
-              ))}
+              <div className="home-cat-list">
+                {allCategories.map((c, i) => (
+                  <button
+                    key={c}
+                    type="button"
+                    className="home-category"
+                    aria-pressed={category === c}
+                    onClick={() => pickCategory(c)}
+                  >
+                    <span className="home-cat-name">
+                      <i className="home-cat-dot" style={{ background: `var(--c${i % 6})` }} aria-hidden="true" />
+                      {c}
+                    </span>
+                    <span className="home-cat-count num">{categoryCounts[c] || 0}</span>
+                  </button>
+                ))}
+              </div>
             </section>
 
             <section>
@@ -314,6 +386,8 @@ export default function Home() {
           </aside>
         </div>
       </div>
+
+      {!isFiltered && <YearClosing posts={posts} readIds={readPostIds} onOpen={openPost} />}
     </>
   );
 }

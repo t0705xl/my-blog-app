@@ -37,10 +37,11 @@
   box-shadow: 0 0 0 26px rgba(255, 214, 92, 0.2);
 }
 
-.notfound-lens.liquid-glass {
+.notfound .notfound-lens.liquid-glass[data-tone] {
   --glass-blur: 0.6px;
   --glass-bright: 1;
   --glass-tint: rgba(255, 255, 255, 0.05);
+  --glass-curve: initial;
 
   position: absolute;
   right: -34px;

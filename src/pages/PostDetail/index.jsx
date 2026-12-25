@@ -9,11 +9,14 @@ import { HeartIcon, ShareIcon } from '../../components/Header/icons';
 import LiquidGlass from '../../components/LiquidGlass';
 import { refreshGlass } from '../../components/LiquidGlass/glassTone';
 import MarkdownRenderer from '../../components/MarkdownRenderer';
+import SelectionPopover from '../../components/SelectionPopover';
 import SkyBand from '../../components/SkyBand';
 import { useAuth } from '../../context/AuthContext';
 import { useBlog } from '../../context/BlogContext';
 import { estimateReadingTime, extractHeadings, parseDateTime } from '../../utils/highlight';
+import { dropLight } from '../../utils/lampSource';
 import { useGoBack } from '../../utils/navigation';
+import { playLike } from '../../utils/sound';
 import { clock, dateParts, dayLabel, shortName, sunPhrase } from '../../utils/time';
 import { useReading } from './useReading';
 import './index.css';
@@ -29,11 +32,15 @@ export default function PostDetail() {
   const navigate = useNavigate();
   const goBack = useGoBack();
   const { message } = AntdApp.useApp();
-  const { posts, getPostById, deletePost, incrementViews, toggleLike, likedPostIds, readPostIds, markRead } = useBlog();
+  const { posts, getPostById, deletePost, incrementViews, toggleLike, likedPostIds, readPostIds, markRead, highlights } = useBlog();
   const { canManagePost } = useAuth();
 
   const post = getPostById(id);
   const postId = post ? String(post.id) : null;
+  const postHighlights = useMemo(
+    () => (postId ? highlights.filter((h) => h.postId === postId) : []),
+    [highlights, postId]
+  );
   const viewedRef = useRef(null);
   const contentRef = useRef(null);
   const endRef = useRef(null);
@@ -43,6 +50,8 @@ export default function PostDetail() {
   const wasRead = readPostIds.includes(postId);
   // 这次打开时刚点亮的，文案和下次再来不同
   const [justLit, setJustLit] = useState(0);
+  // 光正从吊灯往下落，落到了文末的灯才亮
+  const [falling, setFalling] = useState(false);
   const { barRef, lineRef, activeId } = useReading({
     contentRef,
     endRef,
@@ -50,7 +59,9 @@ export default function PostDetail() {
     onFinish: () => {
       if (wasRead) return;
       setJustLit(readPostIds.length + 1);
+      setFalling(true);
       markRead(postId);
+      dropLight(endRef.current?.querySelector('i')).then(() => setFalling(false));
     },
   });
 
@@ -111,7 +122,9 @@ export default function PostDetail() {
   const activeHeading = headings.find((h) => h.id === activeId);
 
   const handleLike = () => {
-    message.success(toggleLike(post.id) ? '谢谢你的赞' : '已取消点赞');
+    const liked = toggleLike(post.id);
+    if (liked) playLike();
+    message.success(liked ? '谢谢你的赞' : '已取消点赞');
   };
 
   const handleShare = async () => {
@@ -218,6 +231,21 @@ export default function PostDetail() {
           <div className="detail-content" ref={contentRef}>
             <MarkdownRenderer content={post.content} />
           </div>
+          <SelectionPopover containerRef={contentRef} post={post} />
+
+          {postHighlights.length > 0 && (
+            <section className="detail-highlights" aria-label="本文摘录">
+              <div className="detail-highlights-head">
+                <span>本文已收藏 {postHighlights.length} 条书摘</span>
+                <Link to="/about" className="text-link">
+                  在个人中心管理
+                </Link>
+              </div>
+              {postHighlights.map((hl) => (
+                <blockquote key={hl.id}>“{hl.text}”</blockquote>
+              ))}
+            </section>
+          )}
 
           {(post.tags || []).length > 0 && (
             <p className="detail-tags">
@@ -229,8 +257,8 @@ export default function PostDetail() {
             </p>
           )}
 
-          {/* 杂志用一个小记号收尾，这里是一盏灯，读到这里才亮 */}
-          <div className={`detail-end ${wasRead ? 'is-on' : ''}`} ref={endRef}>
+          {/* 杂志用一个小记号收尾，这里是一盏灯，读到这里，吊灯落下一滴光把它点亮 */}
+          <div className={`detail-end ${wasRead && !falling ? 'is-on' : ''}`} ref={endRef}>
             <i aria-hidden="true" />
             <p>
               {written && `${dayLabel(post.date)} ${clock(written.t)} 写完，${sunPhrase(post.date)}。`}

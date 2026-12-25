@@ -1,4 +1,11 @@
-.profile-sidebar-card.ant-card,
+.profile-sidebar-card.ant-card {
+  padding: 26px 24px;
+  border: 0.5px solid var(--edge);
+  border-radius: 22px;
+  background: var(--raise);
+  box-shadow: none;
+}
+
 .about-main-card.ant-card {
   background: none;
   box-shadow: none;
@@ -12,8 +19,9 @@
 /* ===================== 左侧名片 ===================== */
 .profile-name {
   margin-top: 18px;
-  font-size: clamp(28px, 3vw, 36px);
-  font-weight: var(--heading-weight);
+  font-family: var(--font-serif);
+  font-size: clamp(26px, 2.8vw, 34px);
+  font-weight: 700;
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
@@ -118,6 +126,38 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 12px 18px;
+}
+
+.about-highlights-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.about-highlight-card {
+  padding: 18px 20px;
+  border: 0.5px solid var(--edge);
+  border-radius: 16px;
+  background: var(--raise);
+}
+
+.about-highlight-card blockquote {
+  margin: 0 0 12px;
+  padding-left: 14px;
+  border-left: 2px solid var(--lit);
+  font-family: var(--font-serif);
+  font-size: 16.5px;
+  line-height: 1.75;
+  color: var(--ink);
+}
+
+.about-highlight-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13.5px;
 }
 
 .avatar-preset-list {

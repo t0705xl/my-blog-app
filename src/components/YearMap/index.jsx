@@ -1,10 +1,20 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Tooltip } from 'antd';
 import { ALTITUDES, CITY, solstice, sunOf } from '../../utils/sun';
+import { playClick } from '../../utils/sound';
 import { beijingNow, clock, dateParts, dayLabel, duration, sunPhrase } from '../../utils/time';
 import { refreshGlass, skyLines } from '../LiquidGlass/glassTone';
 import { placeMarks, placeMonths } from './layout';
 import './index.css';
+
+const YearRing = lazy(() => import('../YearRing'));
+const AtmosphericSky = lazy(() => import('../AtmosphericSky'));
+
+const RING_SHAPES = [
+  ['flat', '摊平'],
+  ['tube', '卷起一天'],
+  ['ring', '卷成一年'],
+];
 
 const DAY = 864e5;
 const MAX_MONTHS = 24;
@@ -29,18 +39,21 @@ function buildYear(posts, now) {
     if (i % 3 === 0 || i === days) samples.push([i, sunOf(...key)]);
     if (i < days && solstice(...key) === '夏至') summer = { x: i + 0.5, light: sunOf(...key)(SUNRISE) };
   }
-  // 白天在上下边界之间的一整块；inset 让出日出日落那条线
+
   const area = (altitude, inset = 0) => {
     const rise = samples.map(([i, sun]) => `${i} ${(sun(altitude)[0] + inset).toFixed(2)}`);
     const set = samples.map(([i, sun]) => `${i} ${(sun(altitude)[1] - inset).toFixed(2)}`).reverse();
     return `M${rise.join('L')}L${set.join('L')}z`;
   };
+
+  const curve = (altitude, idx) =>
+    `M${samples.map(([i, sun]) => `${i} ${sun(altitude)[idx].toFixed(2)}`).join('L')}`;
+
   const layers = [
     ['n1', area(ALTITUDES[0])],
     ['n2', area(ALTITUDES[1])],
     ['n3', area(ALTITUDES[2])],
-    ['rim', area(SUNRISE)],
-    ['day', area(SUNRISE, 0.16)],
+    ['day', area(SUNRISE)],
   ];
 
   const months = [];
@@ -49,7 +62,16 @@ function buildYear(posts, now) {
     const m = (k % 12) + 1;
     months.push({ y, m, days: new Date(Date.UTC(y, m, 0)).getUTCDate() });
   }
-  return { start, days, layers, months, summer };
+
+  return {
+    start,
+    days,
+    layers,
+    riseLine: curve(SUNRISE, 0),
+    setLine: curve(SUNRISE, 1),
+    months,
+    summer,
+  };
 }
 
 function Mark({ x, light: [rise, set], title, times, today = false }) {
@@ -64,21 +86,33 @@ function Mark({ x, light: [rise, set], title, times, today = false }) {
         <b>{title}</b>
         <span>白天 {duration(set - rise)}</span>
       </p>
-      {times && <small>{clock(rise)} 日出</small>}
-      {times && <small>{clock(set)} 日落</small>}
+      {times && <small className="num">{clock(rise)} 日出</small>}
+      {times && <small className="num">{clock(set)} 日落</small>}
     </div>
   );
 }
 
 /**
- * 一年天光图：横轴是日期，纵轴是一天 24 小时，中间亮的是白天。
- * 每篇文章是一个圆点，停在写完的那一刻；读过的亮着灯。
+ * 一年天光图（天文等昼观测图）：
+ * - 横轴是日期，纵轴是一天 24 小时，中间为平滑大气晨昏渐变与纤细日出日落等昼线
+ * - 鼠标移入显示天文十字准星与实时日期/时刻读数
+ * - 每篇文章是一颗星点，停在写完的那一刻；读过的亮起温润微光
  */
 export default function YearMap({ posts, readIds, freshId, onOpen }) {
   const plotRef = useRef(null);
   const axisRef = useRef(null);
   const [now] = useState(beijingNow);
   const [startHour, setStartHour] = useState(1.6);
+  const [cursor, setCursor] = useState(null);
+  // 'map' 平面图、'ring' 三维年轮、'sky' 天穹
+  const [view, setView] = useState('map');
+  const [ringShape, setRingShape] = useState('ring');
+  const [spinning, setSpinning] = useState(true);
+  const [ringReady, setRingReady] = useState(() => typeof WebGL2RenderingContext !== 'undefined');
+  const backToMap = () => {
+    playClick();
+    setView('map');
+  };
   const year = useMemo(() => buildYear(posts, now), [posts, now]);
 
   useLayoutEffect(() => {
@@ -116,19 +150,98 @@ export default function YearMap({ posts, readIds, freshId, onOpen }) {
     .filter(({ p }) => p && dayIndex(p) >= 0 && dayIndex(p) <= year.days)
     .sort((a, b) => dayIndex(a.p) - dayIndex(b.p));
 
+  const handlePointerMove = (e) => {
+    if (e.pointerType === 'touch') return;
+    const rect = plotRef.current?.getBoundingClientRect();
+    if (!rect || !rect.width || !rect.height) return;
+    const rx = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    const ry = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+    const d = new Date(year.start + Math.floor(rx * year.days) * DAY);
+    const hour = (startHour + ry * 24) % 24;
+    setCursor({
+      x: `${(rx * 100).toFixed(2)}%`,
+      y: `${(ry * 100).toFixed(2)}%`,
+      label: `${d.getUTCMonth() + 1}月${d.getUTCDate()}日 · ${clock(hour)}`,
+      flipX: rx > 0.78,
+      flipY: ry < 0.18,
+    });
+  };
+
   return (
     <section
-      className="year-map"
+      className={`year-map ${view === 'sky' ? 'is-sky' : ''}`}
       data-field="year"
       aria-label={`${CITY.name}一年里每天的日出日落，以及每篇文章写完的时刻`}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape' && view !== 'map') backToMap();
+      }}
     >
-      <div className="year-plot" ref={plotRef} style={{ '--from': startHour }}>
+      <div
+        className="year-plot"
+        ref={plotRef}
+        inert={view !== 'map'}
+        style={{ '--from': startHour }}
+        onPointerMove={handlePointerMove}
+        onPointerLeave={() => setCursor(null)}
+      >
         <svg viewBox={`0 ${startHour.toFixed(3)} ${year.days} 24`} preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="year-day-grad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" style={{ stopColor: 'var(--day)', stopOpacity: 0.96 }} />
+              <stop offset="50%" style={{ stopColor: 'var(--day-zenith)', stopOpacity: 1 }} />
+              <stop offset="100%" style={{ stopColor: 'var(--day)', stopOpacity: 0.96 }} />
+            </linearGradient>
+            <linearGradient id="year-twilight-grad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" style={{ stopColor: 'var(--n2)' }} />
+              <stop offset="50%" style={{ stopColor: 'var(--n3)' }} />
+              <stop offset="100%" style={{ stopColor: 'var(--n2)' }} />
+            </linearGradient>
+          </defs>
           <rect width={year.days} height="30" style={{ fill: 'var(--n0)' }} />
           {year.layers.map(([color, d]) => (
-            <path key={color} d={d} style={{ fill: `var(--${color})` }} />
+            <path
+              key={color}
+              d={d}
+              style={{
+                fill:
+                  color === 'day'
+                    ? 'url(#year-day-grad)'
+                    : color === 'n3'
+                      ? 'url(#year-twilight-grad)'
+                      : `var(--${color})`,
+              }}
+            />
           ))}
+          {/* 精细经纬水平参考线（6:00 / 12:00 / 18:00） */}
+          {[6, 12, 18].map((h) => (
+            <line
+              key={h}
+              x1="0"
+              x2={year.days}
+              y1={h}
+              y2={h}
+              className="year-grid-line"
+              vectorEffect="non-scaling-stroke"
+            />
+          ))}
+          {/* 纤细日出日落等昼曲线 */}
+          <path d={year.riseLine} className="year-horizon-curve" vectorEffect="non-scaling-stroke" />
+          <path d={year.setLine} className="year-horizon-curve" vectorEffect="non-scaling-stroke" />
         </svg>
+
+        {/* 天文十字准星 */}
+        {cursor && (
+          <div className="year-crosshair" aria-hidden="true">
+            <i className="year-cross-x" style={{ left: cursor.x }} />
+            <i className="year-cross-y" style={{ top: cursor.y }} />
+            <span
+              className={`year-cross-readout num ${cursor.flipX ? 'is-left' : ''} ${cursor.flipY ? 'is-below' : ''}`}
+              style={{ left: cursor.x, top: cursor.y }}
+            >
+              {cursor.label}
+            </span>
+          </div>
+        )}
 
         <span className="year-noon" data-fade-under="" aria-hidden="true">
           中午<span className="hide-on-phone"> 12 点</span>
@@ -155,11 +268,19 @@ export default function YearMap({ posts, readIds, freshId, onOpen }) {
             freshId === String(post.id) && 'is-fresh',
           ];
           return (
-            <Tooltip key={post.id} title={<><b>{post.title}</b><br />{when}，{sunPhrase(post.date)}</>}>
+            <Tooltip
+              key={post.id}
+              title={
+                <>
+                  <b>{post.title}</b>
+                  <br />
+                  {when}，{sunPhrase(post.date)}
+                </>
+              }
+            >
               <button
                 type="button"
                 className={classes.filter(Boolean).join(' ')}
-                // 半夜写的画在前一夜的末尾
                 style={{ left: left(dayIndex(p) + p.t / 24), '--t': (p.t < startHour ? p.t + 24 : p.t).toFixed(3), '--i': i }}
                 onClick={() => onOpen(post.id)}
                 aria-label={`${post.title}，${when}${read ? '，读过' : ''}`}
@@ -178,6 +299,84 @@ export default function YearMap({ posts, readIds, freshId, onOpen }) {
           </span>
         ))}
       </div>
+
+      {view === 'map' && (
+        <div className="year-views" data-fade-under="">
+          {ringReady && (
+            <button
+              type="button"
+              className="year-sky-toggle"
+              onClick={() => {
+                playClick();
+                setRingShape('ring');
+                setView('ring');
+              }}
+            >
+              卷成年轮
+            </button>
+          )}
+          <button
+            type="button"
+            className="year-sky-toggle"
+            onClick={() => {
+              playClick();
+              setView('sky');
+            }}
+          >
+            看今天的天空
+          </button>
+        </div>
+      )}
+
+      {view === 'ring' && (
+        <div className="year-ring-view">
+          <Suspense fallback={null}>
+            <YearRing
+              posts={posts}
+              readIds={readIds}
+              onOpen={onOpen}
+              shape={ringShape}
+              spinning={spinning}
+              onUnsupported={() => {
+                setRingReady(false);
+                setView('map');
+              }}
+            />
+          </Suspense>
+          <div className="year-ring-controls">
+            <div role="group" aria-label="卷曲程度">
+              {RING_SHAPES.map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  className="atmos-pill"
+                  aria-pressed={ringShape === key}
+                  onClick={() => {
+                    playClick();
+                    setRingShape(key);
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <div>
+              <button type="button" className="atmos-pill" aria-pressed={!spinning} onClick={() => setSpinning((v) => !v)}>
+                {spinning ? '停住' : '继续转'}
+              </button>
+              <button type="button" className="atmos-pill is-primary" autoFocus onClick={backToMap}>
+                返回<span className="hide-on-phone">平面图</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {view === 'sky' && (
+        <Suspense fallback={null}>
+          <AtmosphericSky onClose={backToMap} />
+        </Suspense>
+      )}
     </section>
   );
 }

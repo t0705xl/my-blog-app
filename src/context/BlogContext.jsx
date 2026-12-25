@@ -30,9 +30,19 @@ export function BlogProvider({ children }) {
     return Array.isArray(stored) ? stored : [];
   });
 
+  // 纸书级划词摘录收藏
+  const [highlights, setHighlights] = useState(() => {
+    const stored = readStorage(STORAGE_KEYS.HIGHLIGHTS, []);
+    return Array.isArray(stored) ? stored : [];
+  });
+
   useEffect(() => {
     writeStorage(STORAGE_KEYS.READ_POSTS, readPostIds);
   }, [readPostIds]);
+
+  useEffect(() => {
+    writeStorage(STORAGE_KEYS.HIGHLIGHTS, highlights);
+  }, [highlights]);
 
   useEffect(() => {
     writeStorage(STORAGE_KEYS.POSTS, posts);
@@ -104,6 +114,31 @@ export function BlogProvider({ children }) {
     setPosts((prev) => prev.filter((post) => String(post.id) !== String(id)));
     setLikedPostIds((prev) => prev.filter((likedId) => String(likedId) !== String(id)));
     setReadPostIds((prev) => prev.filter((readId) => String(readId) !== String(id)));
+  }, []);
+
+  /** 划词摘录收藏（去重后置顶） */
+  const addHighlight = useCallback(({ postId, postTitle, author, date, text }) => {
+    const clean = String(text || '').trim();
+    if (!clean) return null;
+    const item = {
+      id: `hl-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      postId: String(postId),
+      postTitle,
+      author,
+      date,
+      text: clean,
+      createdAt: formatDateTime(),
+    };
+    setHighlights((prev) => {
+      const dup = prev.some((h) => h.postId === item.postId && h.text === clean);
+      return dup ? prev : [item, ...prev];
+    });
+    return item;
+  }, []);
+
+  /** 删除单条划词摘录 */
+  const removeHighlight = useCallback((id) => {
+    setHighlights((prev) => prev.filter((h) => h.id !== id));
   }, []);
 
   /**
@@ -202,6 +237,7 @@ export function BlogProvider({ children }) {
       posts,
       likedPostIds,
       readPostIds,
+      highlights,
       allCategories,
       allTags,
       getPostById,
@@ -211,6 +247,8 @@ export function BlogProvider({ children }) {
       incrementViews,
       toggleLike,
       markRead,
+      addHighlight,
+      removeHighlight,
       syncAuthorName,
       resetPosts,
     }),
@@ -218,6 +256,7 @@ export function BlogProvider({ children }) {
       posts,
       likedPostIds,
       readPostIds,
+      highlights,
       allCategories,
       allTags,
       getPostById,
@@ -227,6 +266,8 @@ export function BlogProvider({ children }) {
       incrementViews,
       toggleLike,
       markRead,
+      addHighlight,
+      removeHighlight,
       syncAuthorName,
       resetPosts,
     ]

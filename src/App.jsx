@@ -1,7 +1,8 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef } from 'react';
+import { Component, lazy, Suspense, useEffect, useLayoutEffect, useRef } from 'react';
 import { HashRouter, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
 import { App as AntdApp, ConfigProvider, FloatButton, Spin, theme } from 'antd';
 import zhCN from 'antd/locale/zh_CN';
+import CommandPalette from './components/CommandPalette';
 import Footer from './components/Footer';
 import Header from './components/Header';
 import { refreshGlass } from './components/LiquidGlass/glassTone';
@@ -20,6 +21,8 @@ const WritePost = lazy(() => import('./pages/WritePost'));
 const Archive = lazy(() => import('./pages/Archive'));
 const About = lazy(() => import('./pages/About'));
 const NotFound = lazy(() => import('./pages/NotFound'));
+// 吊灯不挡首屏：页面先出来，灯随后从顶上掉下来。没加载到就不挂，不影响页面
+const HangingLamp = lazy(() => import('./components/HangingLamp').catch(() => ({ default: () => null })));
 
 function PageFallback() {
   return (
@@ -41,13 +44,26 @@ function resolvePageTitle(pathname) {
   return '页面未找到 · 拾光博客';
 }
 
+/** 装饰用的部件出了错就不显示，不能连累整个页面 */
+class Decoration extends Component {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
+
 /** 页面代码按需加载，真正显示出来以后再算一次玻璃的深浅 */
 function PageShown() {
   useEffect(() => refreshGlass(), []);
   return null;
 }
 
-// 每一条历史记录离开时滚到了哪里
+// 每一条历史记录离开时滚到了哪里。键里带上路径：手改地址栏产生的记录 key 都叫 default，只按 key 记会串页
 const scrollPositions = new Map();
 
 /**
@@ -72,13 +88,13 @@ function AppRoutes() {
     const remember = () => {
       y = window.scrollY;
     };
-    const target = opened.navigationType === 'POP' ? scrollPositions.get(opened.key) || 0 : 0;
+    const target = opened.navigationType === 'POP' ? scrollPositions.get(`${opened.key} ${pathname}`) || 0 : 0;
     window.scrollTo({ top: target, left: 0, behavior: 'instant' });
     window.addEventListener('scroll', remember, { passive: true });
     return () => {
       window.removeEventListener('scroll', remember);
       // 在这一页里可能又换过地址（比如清除筛选），记到离开前最后那条历史上
-      scrollPositions.set(entry.current.key, y);
+      scrollPositions.set(`${entry.current.key} ${pathname}`, y);
     };
   }, [pathname]);
 
@@ -138,7 +154,13 @@ function AppRoutes() {
         </div>
       </main>
       <Footer />
+      <CommandPalette />
       <FloatButton.BackTop tooltip="回到顶部" className="back-top" />
+      <Decoration>
+        <Suspense fallback={null}>
+          <HangingLamp />
+        </Suspense>
+      </Decoration>
     </div>
   );
 }
@@ -149,13 +171,13 @@ const FONT_STACK =
 // Ant Design 的令牌要算透明度，不能写 CSS 变量，这里是 App.css 里同一套颜色的实际值
 const PALETTE = {
   light: {
-    ink: '#1d1d1f', sub: '#63636a', line: '#dedee3', bg: '#ffffff', raise: '#f5f5f7', fill: '#efeff2', fillHover: '#e6e6ea',
-    primary: '#17203a', primaryHover: '#24335c', primaryActive: '#0f1628', onPrimary: '#ffffff', focus: 'rgba(58,82,136,.32)',
+    ink: '#1a1b1e', sub: '#5f626a', line: '#e4e5e9', bg: '#ffffff', raise: '#f6f6f8', fill: '#efeff2', fillHover: '#e6e7ec',
+    primary: '#141c2f', primaryHover: '#24335c', primaryActive: '#0d1321', onPrimary: '#ffffff', focus: 'rgba(58,82,136,.32)',
     danger: '#c4151c',
   },
   dark: {
-    ink: '#e8e6e3', sub: '#adaba8', line: '#4a4a4a', bg: '#282828', raise: '#313131', fill: '#3b3b3b', fillHover: '#444444',
-    primary: '#e8e6e3', primaryHover: '#f6f4f1', primaryActive: '#d5d3d0', onPrimary: '#232323', focus: 'rgba(147,180,222,.4)',
+    ink: '#eae8e4', sub: '#a6a7ad', line: '#3c3e45', bg: '#222326', raise: '#2b2c30', fill: '#34363b', fillHover: '#3e4047',
+    primary: '#eae8e4', primaryHover: '#f6f4f1', primaryActive: '#d5d3d0', onPrimary: '#1a1b1e', focus: 'rgba(147,180,222,.4)',
     danger: '#f09a92',
   },
 };
@@ -234,7 +256,7 @@ function ThemedApp() {
             defaultActiveColor: c.ink,
             contentFontSizeLG: 15,
           },
-          Tabs: { itemSelectedColor: c.ink, inkBarColor: isDark ? '#ffd65c' : '#ffb31f', itemHoverColor: c.ink, itemColor: c.sub },
+          Tabs: { itemSelectedColor: c.ink, inkBarColor: isDark ? '#f0c05a' : '#d17d24', itemHoverColor: c.ink, itemColor: c.sub },
           Tooltip: { colorTextLightSolid: '#ffffff', colorBgSpotlight: isDark ? '#4a4a4a' : '#1d1d1f' },
           Avatar: { colorTextLightSolid: '#ffffff' },
           Segmented: { trackBg: c.fill, itemSelectedBg: isDark ? '#565656' : '#ffffff', itemColor: c.sub },

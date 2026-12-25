@@ -1,0 +1,345 @@
+/* ===================== 灯光层：盖在正文上、在顶栏玻璃下面 ===================== */
+.app-shell {
+  position: relative;
+}
+
+.lamp-light {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  overflow: clip;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.lamp-light.is-on {
+  visibility: visible;
+}
+
+.lamp-light canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+}
+
+/* ===================== 吊灯 ===================== */
+.lamp-layer {
+  --r: 31px;
+  position: fixed;
+  inset: 0;
+  z-index: 105;
+  overflow: clip;
+  pointer-events: none;
+  transition: translate 0.5s var(--ease);
+}
+
+.lamp-layer[data-size='small'] {
+  --r: 16px;
+}
+
+.lamp-layer[hidden] {
+  display: none;
+}
+
+/* 满屏看天空、看年轮时收上去 */
+.lamp-layer.is-tucked {
+  translate: 0 -260px;
+}
+
+.lamp-lines {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  fill: none;
+  stroke-linecap: round;
+}
+
+.lamp-cord {
+  stroke: var(--lit);
+  stroke-width: 1.8;
+}
+
+/* 圆头、零长的虚线段就是一颗颗珠子 */
+.lamp-chain {
+  stroke: light-dark(#a8763a, #d9ab62);
+  stroke-width: 2.8;
+  stroke-dasharray: 0 4.1;
+}
+
+[data-size='small'] .lamp-cord {
+  stroke-width: 1.5;
+}
+
+[data-size='small'] .lamp-chain {
+  stroke-width: 2.2;
+  stroke-dasharray: 0 3.2;
+}
+
+.lamp-body {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(var(--r) * 2);
+  height: calc(var(--r) * 2);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* 小灯也要好按 */
+[data-size='small'] .lamp-body::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+}
+
+.is-held .lamp-body,
+.is-held .lamp-pull,
+.is-held .lamp-slip {
+  cursor: grabbing;
+}
+
+/* 灯泡外面的一圈光：从灯泡边上往外淡，不能看出边界，也不能罩住旁边的小字 */
+.lamp-body::after {
+  content: '';
+  position: absolute;
+  inset: calc(var(--r) * -2.6);
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    rgba(255, 212, 138, 0.5) 27%,
+    rgba(255, 210, 134, 0.33) 34%,
+    rgba(255, 207, 130, 0.2) 42%,
+    rgba(255, 204, 126, 0.115) 50%,
+    rgba(255, 201, 122, 0.06) 59%,
+    rgba(255, 198, 118, 0.028) 69%,
+    rgba(255, 196, 115, 0.01) 81%,
+    transparent
+  );
+  opacity: var(--power, 0);
+  pointer-events: none;
+}
+
+.lamp-glass.liquid-glass {
+  --glass-blur: 0.3px;
+  --glass-sat: 108%;
+  --glass-bright: 1;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 50% 46%,
+    rgba(255, 255, 255, 0.16) 0 46%,
+    rgba(120, 132, 156, 0.1) 70%,
+    rgba(28, 36, 54, 0.32) 100%
+  );
+  box-shadow:
+    inset 1.5px 2px 2px -0.5px rgba(255, 255, 255, 0.95),
+    inset -1.5px -2px 3px -0.5px rgba(255, 255, 255, 0.55),
+    inset 0 0 10px rgba(255, 255, 255, 0.28),
+    0 0 0 0.5px rgba(20, 28, 44, 0.22);
+}
+
+/* 白天玻璃球在纸上的影子：外圈暗，光聚到中间成一点暖色。
+ * 正片叠底只会压暗浅色的底，落在深色画面上不会变成一块斑，所以要放在灯那一层外面 */
+.lamp-cast {
+  --r: 31px;
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 104;
+  width: calc(var(--r) * 2.3);
+  height: calc(var(--r) * 2.3);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 53% 55%, rgba(255, 196, 96, 0.3), transparent 22%),
+    radial-gradient(closest-side, rgba(34, 42, 62, 0.015) 20%, rgba(34, 42, 62, 0.1) 58%, rgba(34, 42, 62, 0.085) 72%, rgba(34, 42, 62, 0.03) 88%, transparent);
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+.lamp-cast[data-size='small'] {
+  --r: 16px;
+}
+
+.lamp-cast[hidden] {
+  display: none;
+}
+
+.lamp-art {
+  position: absolute;
+  z-index: 2;
+  /* 视图框是 72 × 82，灯泡半径 31，圆心在 (36, 46) */
+  width: calc(var(--r) / 31 * 72);
+  height: calc(var(--r) / 31 * 82);
+  left: calc(var(--r) - var(--r) / 31 * 36);
+  top: calc(var(--r) - var(--r) / 31 * 46);
+  transform: rotate(var(--tilt, 0rad));
+  transform-origin: 50% calc(46 / 82 * 100%);
+  pointer-events: none;
+}
+
+.lamp-fire {
+  opacity: var(--power, 0);
+}
+
+.lamp-wire {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.lamp-stem {
+  stroke: light-dark(rgba(70, 78, 96, 0.6), rgba(150, 96, 30, 0.55));
+  stroke-width: 1.3;
+}
+
+.lamp-filament {
+  stroke: light-dark(#c0721d, #fffdf4);
+  stroke-width: 1.8;
+}
+
+.lamp-shine {
+  opacity: 0.92;
+}
+
+.lamp-shine.is-low {
+  opacity: 0.5;
+}
+
+.lamp-body:focus-visible {
+  outline-offset: 5px;
+  border-radius: 50%;
+}
+
+/* 拉绳头：看着小，按得到的地方有 44px */
+.lamp-pull {
+  position: absolute;
+  top: -22px;
+  left: -22px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.lamp-pull i {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, #fff2d2, #e2ad5b 34%, #a16b24 76%, #7a4f18);
+  box-shadow: 0 2px 5px rgba(15, 22, 38, 0.3);
+}
+
+[data-size='small'] .lamp-pull i {
+  width: 8px;
+  height: 8px;
+}
+
+/* 落下的一滴光 */
+.lamp-spark {
+  position: absolute;
+  top: -6px;
+  left: -6px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fffbee 20%, #ffd98a 55%, #f0a93a);
+  box-shadow:
+    0 0 10px 3px rgba(255, 196, 92, 0.75),
+    0 0 30px 10px rgba(255, 186, 84, 0.35);
+}
+
+.lamp-spark[hidden] {
+  display: none;
+}
+
+/* 灯下的纸条 */
+.lamp-slip {
+  position: absolute;
+  top: 6px;
+  left: -14px;
+  width: 28px;
+  padding: 13px 0 11px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #f3e8d0, #fbf4e4 30%, #f7eed9);
+  box-shadow:
+    0 0 0 0.5px rgba(90, 62, 20, 0.22),
+    0 6px 14px rgba(15, 22, 38, 0.2);
+  color: #33270f;
+  font-family: var(--font-serif);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 28px;
+  letter-spacing: 0.08em;
+  text-align: center;
+  writing-mode: vertical-rl;
+  transform-origin: 50% -6px;
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.lamp-slip[hidden] {
+  display: none;
+}
+
+/* 小灯的纸条也小一号，少挡一点正文 */
+[data-size='small'] .lamp-slip {
+  left: -10px;
+  width: 20px;
+  padding: 11px 0 8px;
+  font-size: 12px;
+  line-height: 20px;
+  letter-spacing: 0.04em;
+}
+
+.lamp-slip::before {
+  content: '';
+  position: absolute;
+  top: 5px;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: rgba(90, 62, 20, 0.55);
+  translate: -50% 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lamp-layer.is-tucked {
+    visibility: hidden;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .lamp-light {
+    display: none;
+  }
+}
+
+@media print {
+  .lamp-layer,
+  .lamp-cast,
+  .lamp-light {
+    display: none;
+  }
+}

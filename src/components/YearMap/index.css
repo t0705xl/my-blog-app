@@ -1,20 +1,86 @@
 .year-map {
   position: relative;
-  height: clamp(420px, 62vh, 560px);
+  height: clamp(420px, 60vh, 540px);
   overflow: hidden;
   background: var(--n0);
   color: #fff;
 }
 
+/* 看天空时画面高一些，头顶的星座才装得下 */
+.year-map.is-sky {
+  height: clamp(480px, 84vh, 720px);
+}
+
 .year-plot {
   position: absolute;
   inset: 0 0 46px;
+  cursor: crosshair;
 }
 
 .year-plot > svg {
   display: block;
   width: 100%;
   height: 100%;
+}
+
+/* 经纬水平参考线与日出日落纤细等昼曲线 */
+.year-grid-line {
+  stroke: light-dark(rgba(20, 28, 47, 0.11), rgba(241, 244, 249, 0.1));
+  stroke-width: 1;
+  stroke-dasharray: 2 5;
+}
+
+.year-horizon-curve {
+  fill: none;
+  stroke: var(--rim);
+  stroke-width: 1.5;
+  opacity: 0.9;
+}
+
+/* 天文十字准星 */
+.year-crosshair {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.year-cross-x {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: light-dark(rgba(20, 28, 47, 0.24), rgba(255, 255, 255, 0.22));
+}
+
+.year-cross-y {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: light-dark(rgba(20, 28, 47, 0.18), rgba(255, 255, 255, 0.16));
+}
+
+.year-cross-readout {
+  position: absolute;
+  margin: -28px 0 0 10px;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: rgba(15, 22, 38, 0.86);
+  color: #f4f5f7;
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  backdrop-filter: blur(8px);
+}
+
+.year-cross-readout.is-left {
+  translate: calc(-100% - 20px) 0;
+}
+
+.year-cross-readout.is-below {
+  margin-top: 10px;
 }
 
 /* --t 是时刻，--from 是图从几点画起 */
@@ -25,8 +91,9 @@
   top: calc((var(--t) - var(--from, 0)) / 24 * 100%);
 }
 
-/* ===================== 文章圆点 ===================== */
+/* ===================== 文章星点 ===================== */
 .year-dot {
+  z-index: 3;
   display: grid;
   place-items: center;
   width: 34px;
@@ -42,27 +109,35 @@
 
 .year-dot::before {
   content: '';
-  width: 15px;
-  height: 15px;
+  width: 11px;
+  height: 11px;
   border-radius: 50%;
-  box-shadow: inset 0 0 0 2.5px var(--onday);
-  transition: transform 0.25s var(--ease);
+  background: light-dark(rgba(255, 255, 255, 0.55), rgba(17, 21, 32, 0.45));
+  box-shadow: inset 0 0 0 2px var(--onday);
+  transition: transform 0.28s var(--ease), box-shadow 0.28s var(--ease);
 }
 
 .year-dot.is-night::before {
-  box-shadow: inset 0 0 0 2.5px #fff;
+  background: rgba(17, 21, 32, 0.55);
+  box-shadow: inset 0 0 0 1.8px rgba(255, 255, 255, 0.88);
 }
 
 .year-dot.is-on::before {
   background: var(--lit);
-  box-shadow: 0 0 0 2.5px var(--onday);
+  box-shadow:
+    0 0 0 2px var(--onday),
+    0 0 12px color-mix(in srgb, var(--lit) 55%, transparent);
 }
 
-/* 夜里写的，灯一盏接一盏亮起来 */
+/* 夜里写的，灯一盏接一盏亮起来并带极轻的呼吸微光 */
 .year-dot.is-night.is-on::before {
   background: var(--lamp);
-  box-shadow: 0 0 0 5px rgba(255, 214, 92, 0.24);
-  animation: light-up 0.7s calc(0.15s + var(--i) * 70ms) var(--ease) backwards;
+  box-shadow:
+    0 0 0 4px rgba(242, 190, 92, 0.24),
+    0 0 16px rgba(242, 190, 92, 0.55);
+  animation:
+    light-up 0.7s calc(0.15s + var(--i) * 70ms) var(--ease) backwards,
+    lamp-breathe 4s calc(1s + var(--i) * 200ms) ease-in-out infinite;
 }
 
 .year-dot.is-fresh::before {
@@ -72,7 +147,15 @@
 @keyframes light-up {
   from {
     background: transparent;
-    box-shadow: inset 0 0 0 2.5px #fff;
+    box-shadow: inset 0 0 0 2px #fff;
+  }
+}
+
+@keyframes lamp-breathe {
+  50% {
+    box-shadow:
+      0 0 0 7px rgba(242, 190, 92, 0.14),
+      0 0 20px rgba(242, 190, 92, 0.7);
   }
 }
 
@@ -84,7 +167,7 @@
 
 @media (hover: hover) {
   .year-dot:hover::before {
-    transform: scale(1.4);
+    transform: scale(1.48);
   }
 }
 
@@ -93,9 +176,11 @@
   --t: 12;
   left: 0;
   translate: 0 -50%;
-  font-size: 13px;
+  font-size: 12.5px;
   line-height: 1.5;
   color: var(--onday);
+  letter-spacing: 0.02em;
+  pointer-events: none;
 }
 
 .year-noon::before {
@@ -103,13 +188,13 @@
   display: inline-block;
   width: 14px;
   margin: -2px 8px 0 0;
-  border-top: 1.5px solid;
+  border-top: 1px solid;
   vertical-align: middle;
 }
 
 .year-mark {
-  border-left: 1.5px solid var(--onday);
-  font-size: 13px;
+  border-left: 1px solid color-mix(in srgb, var(--onday) 65%, transparent);
+  font-size: 12.5px;
   line-height: 1.5;
   white-space: nowrap;
   color: var(--onday);
@@ -129,6 +214,8 @@
 .year-mark p {
   top: 0;
   text-align: right;
+  /* 全局的 p { text-wrap: pretty } 会把继承来的不换行改掉 */
+  text-wrap: nowrap;
 }
 
 .year-mark.is-right p {
@@ -145,13 +232,14 @@
 
 .year-mark b {
   display: block;
+  font-family: var(--font-serif);
   font-size: 19px;
-  font-weight: 650;
+  font-weight: 700;
   line-height: 1.35;
 }
 
 .year-mark small {
-  font-size: 13px;
+  font-size: 12.5px;
 }
 
 /* ===================== 月份 ===================== */
@@ -160,59 +248,161 @@
   inset: auto 0 12px;
   display: flex;
   align-items: flex-end;
-  font-size: 13px;
-  line-height: 1.35;
-  text-align: center;
-  color: rgba(255, 255, 255, 0.82);
+  height: 30px;
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.88);
+  pointer-events: none;
 }
 
 .year-months > span {
+  position: relative;
+  display: block;
+  text-align: center;
+  line-height: 1.25;
   white-space: nowrap;
 }
 
 .year-months em {
   display: block;
-  width: max-content;
-  margin-left: 50%;
   font-style: normal;
-  translate: calc(-50% + var(--shift, 0px)) 0;
+  font-size: 11px;
+  opacity: 0.72;
 }
 
-@media (max-width: 860px) {
-  .year-map {
-    height: 420px;
-  }
+/* 换一种看法：三维年轮、今天的天空 */
+.year-views {
+  position: absolute;
+  right: max(18px, calc(50% - 560px));
+  bottom: 52px;
+  z-index: 4;
+  display: flex;
+  gap: 8px;
+}
+
+.year-ring-view {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  padding-block: 58px 46px;
+  background: radial-gradient(ellipse 60% 70% at 50% 55%, #18233c, #0d1322 75%);
+  animation: atmos-in 0.35s var(--ease);
+}
+
+/* 看年轮、看天空时底部的按钮。两个视图都按需加载，样式放在这里，先打开哪个都有 */
+.atmos-pill {
+  padding: 6px 13px;
+  border: 0.5px solid rgba(255, 255, 255, 0.22);
+  border-radius: 99px;
+  background: rgba(14, 20, 34, 0.66);
+  color: #f4f6fa;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  backdrop-filter: blur(12px);
+  transition: background-color 0.2s, border-color 0.2s, transform 0.15s;
+}
+
+.atmos-pill:hover {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.42);
+}
+
+.atmos-pill.is-primary {
+  background: rgba(244, 246, 250, 0.92);
+  color: #141c2f;
+  border-color: transparent;
+  font-weight: 600;
+}
+
+.atmos-pill.is-primary:hover {
+  background: #ffffff;
+}
+
+.year-ring-controls {
+  position: absolute;
+  inset: auto 0 16px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 20px;
+  width: min(1120px, 100% - 40px);
+  margin-inline: auto;
+  pointer-events: none;
+}
+
+.year-ring-controls > div {
+  display: flex;
+  gap: 8px;
+}
+
+.year-ring-controls button {
+  pointer-events: auto;
+}
+
+.year-ring-controls [aria-pressed='true'] {
+  border-color: var(--lamp);
+  color: var(--lamp);
+}
+
+.year-sky-toggle {
+  padding: 6px 13px;
+  border: 0.5px solid rgba(255, 255, 255, 0.24);
+  border-radius: 99px;
+  background: rgba(15, 22, 38, 0.76);
+  color: #f4f6fa;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  backdrop-filter: blur(12px);
+  transition: background-color 0.2s, border-color 0.2s, transform 0.2s var(--ease);
+}
+
+.year-sky-toggle:hover {
+  background: rgba(15, 22, 38, 0.92);
+  border-color: var(--lamp);
+  transform: translateY(-1px);
 }
 
 @media (max-width: 600px) {
-  .hide-on-phone {
+  .year-map {
+    height: 410px;
+  }
+
+  .year-crosshair {
     display: none;
+  }
+
+  .year-ring-view {
+    padding-block: 60px 58px;
+  }
+
+  .year-ring-controls {
+    inset-block-end: 14px;
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  .year-ring-controls > div {
+    gap: 6px;
+  }
+
+  .year-ring-controls .atmos-pill {
+    padding-inline: 9px;
+    white-space: nowrap;
   }
 
   .year-months {
-    font-size: 12px;
+    font-size: 11px;
   }
 
-  .year-months em {
-    margin-bottom: 2px;
-  }
-
-  .year-mark b {
-    font-size: 16px;
-  }
-
-  .year-mark.is-today p span {
-    display: none;
-  }
-
-  .year-noon::before {
-    width: 8px;
-    margin-right: 5px;
-  }
 }
 
-@media (forced-colors: active) {
-  .year-map {
-    forced-color-adjust: none;
+@media (prefers-reduced-motion: reduce) {
+  .year-dot.is-night.is-on::before,
+  .year-dot.is-fresh::before {
+    animation: none;
   }
 }

@@ -66,10 +66,14 @@
 }
 
 .detail-summary {
-  margin: 20px 0 8px;
+  margin: 24px 0 10px;
+  padding-left: 18px;
+  border-left: 2px solid var(--lit);
+  font-family: var(--font-serif);
   font-size: 19px;
   font-weight: 500;
-  line-height: 1.8;
+  line-height: 1.85;
+  color: var(--ink);
   overflow-wrap: anywhere;
 }
 
@@ -83,6 +87,35 @@
   gap: 4px 18px;
   margin-top: 40px;
   font-size: 15px;
+}
+
+/* 本文已收藏的划词书摘回显区 */
+.detail-highlights {
+  margin-top: 36px;
+  padding: 18px 20px;
+  border: 0.5px solid var(--edge);
+  border-radius: 16px;
+  background: var(--raise);
+}
+
+.detail-highlights-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  font-size: 13.5px;
+  color: var(--sub);
+}
+
+.detail-highlights blockquote {
+  margin: 10px 0 0;
+  padding-left: 14px;
+  border-left: 2px solid var(--lit);
+  font-family: var(--font-serif);
+  font-size: 15.5px;
+  line-height: 1.75;
+  color: var(--ink);
 }
 
 .detail-tags a {
@@ -102,28 +135,33 @@
   top: 112px;
   grid-column: 3;
   align-self: start;
-  max-height: calc(100vh - 210px);
+  max-height: calc(100vh - 230px);
   overflow-y: auto;
-  padding-top: 28px;
+  padding: 4px 0 4px 16px;
+  border-left: 1px solid var(--line);
   scrollbar-width: none;
 }
 
 .toc-link {
+  position: relative;
   display: block;
   width: 100%;
   padding: 6px 0;
   border: 0;
   background: none;
-  color: var(--sub);
+  /* 夜里目录就在吊灯旁边，底被照亮了，字也要亮一档 */
+  color: light-dark(var(--sub), #bbbcc2);
   font: inherit;
-  font-size: 14px;
+  font-size: 13.5px;
   line-height: 1.5;
   text-align: left;
   cursor: pointer;
+  transition: color 0.2s, transform 0.2s var(--ease);
 }
 
 .toc-link:hover {
   color: var(--ink);
+  transform: translateX(2px);
 }
 
 .toc-link.level-3 {
@@ -133,6 +171,17 @@
 .toc-link[aria-current] {
   font-weight: 600;
   color: var(--ink);
+}
+
+.detail-toc .toc-link[aria-current]::before {
+  content: '';
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  left: -17px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--lit);
 }
 
 /* ===================== 文末那盏灯 ===================== */
@@ -226,10 +275,34 @@
   translate: -50% 0;
 }
 
+/* 宽屏桌面端收拢至右侧留白区下方（完全不遮挡居中 680px 正文） */
+@media (min-width: 1121px) {
+  .reading-bar {
+    left: auto;
+    right: max(20px, calc(50% - 620px));
+    width: 252px;
+    translate: none;
+  }
+
+  .reading-sheet {
+    right: 0;
+    left: auto;
+    width: 300px;
+    transform-origin: 85% 100%;
+  }
+}
+
+/* 右边留白不够时，回到顶部的圆钮挪到阅读条上面，不叠在一起 */
+@media (min-width: 1121px) and (max-width: 1410px) {
+  body:has(.reading-bar) .back-top.ant-float-btn {
+    bottom: 88px;
+  }
+}
+
 .reading-bar-main {
   display: flex;
   align-items: center;
-  height: 56px;
+  height: 54px;
   padding: 5px;
 }
 
@@ -237,20 +310,20 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  height: 46px;
-  padding: 0 14px;
+  height: 44px;
+  padding: 0 13px;
   border: 0;
   border-radius: 99px;
   background: none;
   color: inherit;
   font: inherit;
-  font-size: 15px;
+  font-size: 14.5px;
   font-weight: 600;
   cursor: pointer;
 }
 
 .reading-bar-main button:active {
-  transform: scale(0.97);
+  transform: scale(0.96);
 }
 
 .reading-like.is-on {
@@ -259,6 +332,19 @@
 
 .reading-like.is-on .line-icon {
   fill: currentColor;
+  animation: like-pop 0.42s var(--spring);
+}
+
+@keyframes like-pop {
+  0% {
+    transform: scale(0.75);
+  }
+  55% {
+    transform: scale(1.28);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 
 .reading-bar-main .reading-now {

@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react';
-import { Button, Divider, Input, Segmented, Tooltip } from 'antd';
+import { useEffect, useRef, useState } from 'react';
+import { App as AntdApp, Button, Divider, Input, Segmented, Tooltip } from 'antd';
 import {
   BoldOutlined,
   CheckSquareOutlined,
@@ -8,6 +8,8 @@ import {
   EditOutlined,
   EyeOutlined,
   FileTextOutlined,
+  FullscreenExitOutlined,
+  FullscreenOutlined,
   ItalicOutlined,
   LinkOutlined,
   MinusOutlined,
@@ -19,7 +21,35 @@ import {
 import LiquidGlass from '../LiquidGlass';
 import MarkdownRenderer from '../MarkdownRenderer';
 import { estimateReadingTime, stripMarkdown } from '../../utils/highlight';
+import { playClick } from '../../utils/sound';
 import './index.css';
+
+/** 使用 Canvas 将拖入或粘贴的本地图片压缩为轻量 WebP（最大宽 1200px） */
+function compressImageToDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('读取图片失败'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('解析图片失败'));
+      img.onload = () => {
+        const maxW = 1200;
+        const scale = img.width > maxW ? maxW / img.width : 1;
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        const webp = canvas.toDataURL('image/webp', 0.82);
+        resolve(webp.startsWith('data:image/webp') ? webp : canvas.toDataURL('image/jpeg', 0.82));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
 
 const { TextArea } = Input;
 
@@ -159,8 +189,28 @@ export default function MarkdownEditor({
   onChange,
   placeholder = '用 Markdown 写正文，也可以用上面的按钮插入格式',
 }) {
+  const { message } = AntdApp.useApp();
   const textAreaRef = useRef(null);
+  const previewPaneRef = useRef(null);
+  const syncLockRef = useRef(null);
   const [viewMode, setViewMode] = useState('split');
+  const [zenMode, setZenMode] = useState(false);
+  const [dragOver, setDragOver] = useState(false);
+
+  // Esc 退出禅模式，同时锁定页面滚动
+  useEffect(() => {
+    if (!zenMode) return undefined;
+    const onKey = (e) => {
+      if (e.key === 'Escape') setZenMode(false);
+    };
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [zenMode]);
 
   /** 在光标位置或选区两端插入对应的 Markdown 语法，并自动恢复焦点与选中范围 */
   const applySyntax = ({ prefix = '', suffix = '', placeholderText = '', block = false }) => {
@@ -190,11 +240,72 @@ export default function MarkdownEditor({
     });
   };
 
+  /** 插入拖拽或粘贴的本地图片（自动压缩为 WebP DataURL） */
+  const handleImageFile = async (file) => {
+    if (!file || !file.type.startsWith('image/')) return;
+    try {
+      const dataUrl = await compressImageToDataUrl(file);
+      const alt = file.name ? file.name.replace(/\.[^.]+$/, '') : '插图';
+      applySyntax({
+        prefix: `![${alt}](${dataUrl}`,
+        suffix: ')',
+        placeholderText: '',
+        block: true,
+      });
+      playClick();
+      message.success('图片已压缩为 WebP 并插入正文');
+    } catch {
+      message.error('图片处理失败，请重试');
+    }
+  };
+
+  /** 分栏模式编辑区 ↔ 预览区双向比例同步滚动 */
+  const syncScroll = (source) => {
+    if (viewMode !== 'split') return;
+    if (syncLockRef.current && syncLockRef.current !== source) return;
+    const editorEl = textAreaRef.current?.resizableTextArea?.textArea;
+    const previewEl = previewPaneRef.current;
+    if (!editorEl || !previewEl) return;
+
+    syncLockRef.current = source;
+    if (source === 'editor') {
+      const maxE = Math.max(1, editorEl.scrollHeight - editorEl.clientHeight);
+      const ratio = editorEl.scrollTop / maxE;
+      previewEl.scrollTop = ratio * Math.max(0, previewEl.scrollHeight - previewEl.clientHeight);
+    } else {
+      const maxP = Math.max(1, previewEl.scrollHeight - previewEl.clientHeight);
+      const ratio = previewEl.scrollTop / maxP;
+      editorEl.scrollTop = ratio * Math.max(0, editorEl.scrollHeight - editorEl.clientHeight);
+    }
+    requestAnimationFrame(() => {
+      syncLockRef.current = null;
+    });
+  };
+
   const plainLength = stripMarkdown(value).length;
   const readingMinutes = estimateReadingTime(value);
 
   return (
-    <div className="md-editor-shell">
+    <div
+      className={`md-editor-shell ${zenMode ? 'is-zen' : ''} ${dragOver ? 'is-drag-over' : ''}`}
+      onDragOver={(e) => {
+        if ([...(e.dataTransfer?.items || [])].some((i) => i.type.startsWith('image/'))) {
+          e.preventDefault();
+          setDragOver(true);
+        }
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setDragOver(false);
+      }}
+      onDrop={(e) => {
+        setDragOver(false);
+        const imgFile = [...(e.dataTransfer?.files || [])].find((f) => f.type.startsWith('image/'));
+        if (imgFile) {
+          e.preventDefault();
+          handleImageFile(imgFile);
+        }
+      }}
+    >
       {/* 吸顶的液态玻璃工具栏：滚动长文时一直贴在导航下方 */}
       <LiquidGlass className="md-editor-toolbar">
         <div className="md-toolbar-left">
@@ -238,8 +349,25 @@ export default function MarkdownEditor({
               { value: 'preview', icon: <EyeOutlined />, label: '预览' },
             ]}
           />
+          <Tooltip title={zenMode ? '退出专注禅模式 (Esc)' : '进入专注禅模式'}>
+            <Button
+              type="text"
+              size="small"
+              className="md-zen-btn"
+              icon={zenMode ? <FullscreenExitOutlined /> : <FullscreenOutlined />}
+              onClick={() => {
+                playClick();
+                setZenMode((v) => !v);
+              }}
+              aria-label={zenMode ? '退出专注禅模式' : '进入专注禅模式'}
+            >
+              {zenMode ? '退出禅模式' : '禅模式'}
+            </Button>
+          </Tooltip>
         </div>
       </LiquidGlass>
+
+      {dragOver && <div className="md-drop-hint">松手自动压缩为 WebP 并插入正文</div>}
 
       <div className={`md-editor-body mode-${viewMode}`}>
         {viewMode !== 'preview' && (
@@ -248,17 +376,29 @@ export default function MarkdownEditor({
               ref={textAreaRef}
               value={value}
               onChange={(e) => onChange?.(e.target.value)}
+              onScroll={() => syncScroll('editor')}
+              onPaste={(e) => {
+                const imgFile = [...(e.clipboardData?.files || [])].find((f) => f.type.startsWith('image/'));
+                if (imgFile) {
+                  e.preventDefault();
+                  handleImageFile(imgFile);
+                }
+              }}
               placeholder={placeholder}
               variant="borderless"
               className="md-textarea"
-              autoSize={{ minRows: 16, maxRows: 28 }}
+              autoSize={zenMode ? false : { minRows: 16, maxRows: 28 }}
             />
           </div>
         )}
 
         {viewMode !== 'edit' && (
-          <div className="md-editor-pane md-preview-pane">
-            <div className="md-preview-badge">预览</div>
+          <div
+            ref={previewPaneRef}
+            className="md-editor-pane md-preview-pane"
+            onScroll={() => syncScroll('preview')}
+          >
+            <div className="md-preview-badge">实时预览</div>
             <MarkdownRenderer content={value} />
           </div>
         )}
@@ -269,7 +409,7 @@ export default function MarkdownEditor({
           <span>{plainLength} 字</span>
           <span>约 {readingMinutes} 分钟读完</span>
         </span>
-        <span>支持 GFM 表格、代码块、任务列表</span>
+        <span>支持 GFM 表格、莫兰迪代码高亮与拖入图片自动压缩{zenMode ? ' · 按 Esc 退出禅模式' : ''}</span>
       </div>
     </div>
   );

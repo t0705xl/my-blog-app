@@ -12,6 +12,9 @@ export const STORAGE_KEYS = {
   DRAFT_POST: 'shiguang_blog_draft_post_v1',
   READ_POSTS: 'shiguang_blog_read_posts_v1',
   EDIT_DRAFTS: 'shiguang_blog_edit_drafts_v1',
+  SOUND_ENABLED: 'shiguang_blog_sound_v1',
+  HIGHLIGHTS: 'shiguang_blog_highlights_v1',
+  LAMP: 'shiguang_blog_lamp_v1',
 };
 
 export function readStorage(key, fallbackValue) {

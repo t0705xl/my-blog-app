@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Avatar, Button, Divider, Drawer, Dropdown, Tooltip, App as AntdApp } from 'antd';
 import {
@@ -14,6 +14,7 @@ import { LampIcon, Wordmark } from '../Brand';
 import LiquidGlass from '../LiquidGlass';
 import { refreshGlass, watchGlass } from '../LiquidGlass/glassTone';
 import { useGlassLens } from '../LiquidGlass/useGlassLens';
+import { cutVeil } from '../LiquidGlass/veil';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { FALLBACK_AVATAR } from '../../utils/avatar';
@@ -81,6 +82,7 @@ export default function Header() {
   const { message } = AntdApp.useApp();
   const { currentUser, isAuthenticated, isAdmin, logout } = useAuth();
   const { isDark, toggleTheme } = useTheme();
+  const headerRef = useRef(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [installPrompt, setInstallPrompt] = useState(null);
   const [tabsOpen, setTabsOpen] = useState(false);
@@ -107,6 +109,7 @@ export default function Header() {
 
   // 玻璃按底下的内容换深浅；换页、登录状态变化后重算
   useEffect(() => watchGlass(), []);
+  useEffect(() => cutVeil(headerRef.current), []);
   useEffect(() => {
     const frame = requestAnimationFrame(refreshGlass);
     return () => cancelAnimationFrame(frame);
@@ -206,7 +209,7 @@ export default function Header() {
 
   return (
     <>
-      <header className="site-header">
+      <header className="site-header" ref={headerRef}>
         <div className="wrap site-header-inner">
           <LiquidGlass as={Link} to="/" adaptive className="header-brand" aria-label="拾光博客，回到首页" onClick={(e) => handleNavClick(e, 0)}>
             <Wordmark height={21} />
@@ -230,10 +233,16 @@ export default function Header() {
                 </button>
               </Tooltip>
             )}
-            <button type="button" className="tool-btn hide-on-mobile" onClick={openSearch} aria-label="搜索文章" title="搜索">
+            <button
+              type="button"
+              className="tool-btn hide-on-mobile"
+              onClick={() => window.dispatchEvent(new CustomEvent('shiguang:open-cmd'))}
+              aria-label="快速搜索与命令（⌘K）"
+              title="快速搜索（⌘K）"
+            >
               <SearchIcon />
             </button>
-            <button type="button" className="tool-btn theme-toggle-btn" onClick={toggleTheme} aria-label={themeLabel} title={themeLabel}>
+            <button type="button" className="tool-btn theme-toggle-btn" onClick={(e) => toggleTheme(e)} aria-label={themeLabel} title={themeLabel}>
               <LampIcon />
             </button>
             {isAuthenticated ? (

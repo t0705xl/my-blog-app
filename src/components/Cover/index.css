@@ -43,17 +43,28 @@
   position: relative;
   display: flex;
   align-items: flex-end;
-  min-height: clamp(420px, 58vh, 600px);
+  min-height: clamp(430px, 58vh, 590px);
   overflow: hidden;
   background: var(--field);
   color: var(--field-text);
 }
 
+/* 极细腻的胶片/纸感噪点层，消除纯色块塑料感 */
+.slide::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  opacity: 0.035;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
 .slide-wrap {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   padding-top: 100px;
-  padding-bottom: 42px;
+  padding-bottom: 46px;
   pointer-events: none;
 }
 
@@ -69,13 +80,16 @@
   mask-clip: no-clip;
 }
 
-/* 宽度跟着封面高度走，图不会被上下裁掉，里面的字始终落在顶栏下面 */
+/* 宽度跟着封面高度走，图不会被上下裁掉，里面的字始终落在顶栏下面；支持轻微指针视差 */
 .slide-art {
   position: absolute;
   inset: 0 0 0 auto;
   height: 100%;
-  max-width: 51%;
+  max-width: 53%;
   aspect-ratio: 1.9;
+  transform: translate3d(var(--px, 0px), var(--py, 0px), 0) scale(1.03);
+  transition: transform 0.65s var(--ease);
+  will-change: transform;
 }
 
 .slide-art > svg {
@@ -104,10 +118,11 @@
 .slide h2 {
   margin: 10px 0 14px;
   color: inherit;
-  font-size: clamp(27px, min(2.6vw, 5vh), 35px);
-  font-weight: var(--heading-weight);
-  line-height: 1.26;
-  letter-spacing: -0.015em;
+  font-family: var(--font-serif);
+  font-size: clamp(27px, min(2.55vw, 4.9vh), 35px);
+  font-weight: 700;
+  line-height: 1.28;
+  letter-spacing: -0.01em;
 }
 
 .slide-meta {
@@ -134,8 +149,12 @@
 
 @media (max-width: 860px) {
   .slide {
-    --art-height: clamp(350px, 52vw, 448px);
-    min-height: 600px;
+    --art-height: clamp(286px, 74vw, 410px);
+    min-height: 510px;
+  }
+
+  .slide.has-photo {
+    --art-height: clamp(256px, 66vw, 390px);
   }
 
   .slide.is-solo {
@@ -143,7 +162,7 @@
   }
 
   .slide-wrap {
-    padding: calc(var(--art-height) + 2px) 0 26px;
+    padding: calc(var(--art-height) + 6px) 0 26px;
   }
 
   .slide-say {
@@ -152,7 +171,7 @@
 
   .slide h1,
   .slide h2 {
-    font-size: 28px;
+    font-size: 27px;
   }
 
   .slide-summary {
@@ -168,12 +187,18 @@
     max-width: none;
     height: var(--art-height);
     aspect-ratio: auto;
-    -webkit-mask-image: linear-gradient(#000 78%, transparent);
-    mask-image: linear-gradient(#000 78%, transparent);
+    overflow: hidden;
+    transform: none;
+    will-change: auto;
+    -webkit-mask-image: linear-gradient(#000 82%, transparent);
+    mask-image: linear-gradient(#000 82%, transparent);
   }
 
+  /* 顶部留出 48px 给玻璃顶栏，画布按原生 16:10 完整展示；SVG 顶部 bleed 背景向上溢满顶栏后方 */
   .slide-art > svg {
-    margin-top: -12px;
+    height: calc(100% - 48px);
+    margin-top: 48px;
+    overflow: visible;
   }
 
   .slide-art .art-route {

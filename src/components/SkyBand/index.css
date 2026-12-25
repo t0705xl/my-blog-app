@@ -1,33 +1,109 @@
 .sky-band {
   position: relative;
-  height: 46px;
-  font-size: 13px;
+  height: 52px;
+  border-bottom: 0.5px solid var(--line);
+  background: var(--bg);
+  font-size: 12.5px;
   white-space: nowrap;
   color: var(--sub);
+  cursor: crosshair;
+  user-select: none;
 }
 
+.sky-band-track {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 14px;
+  overflow: hidden;
+}
+
+/* 3px 连续光学光谱细线，取代笨重的 10px 块状色条 */
 .sky-band-light {
   position: absolute;
   inset: 0 0 auto;
-  height: 10px;
+  height: 3px;
 }
 
+/* 精密表盘刻度 */
+.sky-band-ticks {
+  position: absolute;
+  inset: 3px 0 0;
+  pointer-events: none;
+}
+
+.sky-band-ticks i {
+  position: absolute;
+  top: 0;
+  width: 1px;
+  height: 4px;
+  background: var(--line);
+  opacity: 0.7;
+}
+
+.sky-band-ticks i.is-mid {
+  height: 6px;
+  opacity: 0.9;
+}
+
+.sky-band-ticks i.is-major {
+  height: 9px;
+  background: var(--sub);
+  opacity: 0.45;
+}
+
+/* 日出/日落微米级琥珀刻度钉 */
+.sky-band-pin {
+  position: absolute;
+  top: 0;
+  width: 2px;
+  height: 9px;
+  translate: -50% 0;
+  background: var(--rim);
+  opacity: 0.85;
+}
+
+/* 光学发丝游标 + 克制发光核（替代大粗黑边卡通圆点） */
 .sky-band-knob {
   position: absolute;
   z-index: 2;
-  top: 5px;
-  width: 20px;
-  height: 20px;
-  translate: -50% -50%;
+  top: 0;
+  width: 1px;
+  height: 18px;
+  translate: -50% 0;
+  background: var(--ink);
+  transition: left 0.45s var(--ease);
+  pointer-events: none;
+}
+
+.sky-band-knob::before {
+  content: '';
+  position: absolute;
+  top: 1px;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  translate: -50% -35%;
   border-radius: 50%;
-  background: var(--lamp);
-  box-shadow: 0 0 0 4px light-dark(#17203a, var(--bg));
+  background: var(--lit);
+  box-shadow:
+    0 0 0 2px var(--bg),
+    0 0 10px color-mix(in srgb, var(--lit) 65%, transparent);
+  transition: transform 0.25s var(--ease);
+}
+
+.sky-band.is-probing .sky-band-knob {
+  transition: none;
+}
+
+.sky-band.is-probing .sky-band-knob::before {
+  transform: scale(1.25);
 }
 
 .sky-band > [data-at] {
   position: absolute;
-  top: 22px;
+  top: 23px;
   line-height: 1.4;
+  letter-spacing: 0.01em;
 }
 
 .sky-band b {
@@ -35,9 +111,9 @@
   color: var(--ink);
 }
 
-/* 打开首页时，灯从零点走到现在 */
+/* 打开首页时，游标从零点平滑滑到现在 */
 .sky-band.is-today .sky-band-knob {
-  animation: day-passes 1.6s 0.25s cubic-bezier(0.5, 0, 0.1, 1) backwards;
+  animation: day-passes 1.4s 0.2s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 @keyframes day-passes {
@@ -57,7 +133,7 @@
     forced-color-adjust: none;
   }
 
-  .sky-band-knob {
+  .sky-band-knob::before {
     border: 2px solid;
   }
 }

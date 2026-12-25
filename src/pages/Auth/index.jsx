@@ -1,11 +1,13 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Alert, Button, Form, Input, Progress, Tabs, App as AntdApp } from 'antd';
 import { Wordmark } from '../../components/Brand';
 import { useAuth } from '../../context/AuthContext';
-import { ALTITUDES, CITY, sunOf } from '../../utils/sun';
+import { ALTITUDES, CITY, skyPhase, sunAltitude, sunOf } from '../../utils/sun';
 import { beijingNow, clock } from '../../utils/time';
 import './index.css';
+
+const SkyCanvas = lazy(() => import('../../components/AtmosphericSky/SkyCanvas'));
 
 /**
  * 评估密码强度（用于注册时的即时安全提示）
@@ -24,24 +26,30 @@ function evaluatePasswordStrength(pwd = '') {
   return { percent, label: '较强', color: '#1a9b86' };
 }
 
-/** 登录页的背景：武汉今天的天光，一层层从夜到白天；灯停在现在 */
+/** 登录页的背景：武汉这一分钟的天空，和归档页「看今天的天空」同一套算法 */
 function TodaySky() {
-  const now = useMemo(() => beijingNow(), []);
-  const bounds = ALTITUDES.map(sunOf(now.y, now.m, now.d));
-  const [rise, set] = bounds[3];
-  const pct = (t) => `${(t / 24) * 100}%`;
+  const [now, setNow] = useState(beijingNow);
+  const [supported, setSupported] = useState(true);
+  const [rise, set] = sunOf(now.y, now.m, now.d)(ALTITUDES[3]);
+
+  useEffect(() => {
+    const timer = setInterval(() => setNow(beijingNow()), 30000);
+    return () => clearInterval(timer);
+  }, []);
+
   return (
     <div className="auth-sky" aria-hidden="true">
-      {bounds.map(([from, to], i) => (
-        <i
-          key={ALTITUDES[i]}
-          className={`auth-sky-${i}`}
-          style={{ left: pct(from), width: pct(to - from), top: `calc(92px + ${i * 7}vh)` }}
-        />
-      ))}
-      <i className="auth-sky-lamp" style={{ left: pct(now.t) }} />
-      <span className="auth-sky-note">
-        {CITY.name}今天 {clock(rise)} 日出，{clock(set)} 日落，现在 {clock(now.t)}
+      <div className="auth-sky-glow" style={{ '--now-x': `${((now.t / 24) * 100).toFixed(2)}%` }} />
+      {supported && (
+        <Suspense fallback={null}>
+          <SkyCanvas moment={now} maxRatio={1.5} onUnsupported={() => setSupported(false)} />
+        </Suspense>
+      )}
+      <span className="auth-sky-note num">
+        背景是{CITY.name}现在的天空：{clock(now.t)}，{skyPhase(sunAltitude(now.y, now.m, now.d, now.t), now.t)}
+        <span className="hide-on-phone">
+          。{clock(rise)} 日出，{clock(set)} 日落
+        </span>
       </span>
     </div>
   );
@@ -125,7 +133,7 @@ export default function Auth() {
   return (
     <section className="auth-page" data-field="slide" data-day="d,d" data-night="d,d">
       <TodaySky />
-      <div className="auth-panel">
+      <div className="auth-panel" data-over-sky="">
         <div className="auth-brand">
           <Wordmark height={34} />
           <h1>登录后就能写文章、看归档</h1>

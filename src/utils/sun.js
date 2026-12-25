@@ -62,3 +62,36 @@ export function solstice(y, m, d) {
   if (from < 270 && to >= 270) return '冬至';
   return '';
 }
+
+/**
+ * 这一天太阳高度角的正弦写成 a + b·cos(时角)，noon 是太阳最高的钟点。
+ * 3D 年轮把每天的 a、b、noon 交给着色器，逐像素算天色。
+ */
+export function sunTrack(y, m, d) {
+  const s = solar(Date.UTC(y, m - 1, d, 4));
+  const lat = CITY.lat * RAD;
+  return {
+    noon: (720 - 4 * CITY.lon - s.equation + 480) / 60,
+    a: Math.sin(lat) * Math.sin(s.declination),
+    b: Math.cos(lat) * Math.cos(s.declination),
+  };
+}
+
+/** 某一刻武汉上空的太阳高度角（度，地平线以上为正，以下为负） */
+export function sunAltitude(y, m, d, hour) {
+  const { noon, a, b } = sunTrack(y, m, d);
+  const sinAlt = a + b * Math.cos((hour - noon) * 15 * RAD);
+  return Math.asin(Math.max(-1, Math.min(1, sinAlt))) / RAD;
+}
+
+/** 按太阳高度角给出大气天色阶段（精密光学语汇，无装饰废话） */
+export function skyPhase(alt, hour) {
+  const morning = hour < 12;
+  if (alt >= 25) return '晴昼';
+  if (alt >= 6) return morning ? '初阳' : '斜阳';
+  if (alt >= -0.833) return morning ? '黄金日出' : '黄金暮光';
+  if (alt >= -6) return morning ? '民用晨曦' : '蓝调时刻';
+  if (alt >= -12) return morning ? '航海破晓' : '航海暮色';
+  if (alt >= -18) return morning ? '天文微明' : '天文夜幕';
+  return '静夜';
+}

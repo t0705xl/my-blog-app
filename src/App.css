@@ -8,6 +8,7 @@
 
   --font-sans: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', 'MiSans', 'Noto Sans CJK SC',
     'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+  --font-serif: 'Songti SC', 'Noto Serif CJK SC', 'Noto Serif SC', 'Source Han Serif SC', 'STSong', Georgia, serif;
   --font-mono: ui-monospace, 'SF Mono', Menlo, 'JetBrains Mono', Consolas, 'Noto Sans Mono CJK SC', monospace;
   --ease: cubic-bezier(0.32, 0.72, 0, 1);
   /* 带一点回弹，给玻璃上滑动的选中块用 */
@@ -16,30 +17,31 @@
     0.997 69.8%, 1.003 76.9%, 1);
 
   /* 底色与文字 */
-  --bg: light-dark(#fff, #282828);
-  --raise: light-dark(#f5f5f7, #313131);
-  --fill: light-dark(#efeff2, #3b3b3b);
-  --ink: light-dark(#1d1d1f, #e8e6e3);
-  --sub: light-dark(#63636a, #adaba8);
-  --line: light-dark(#dedee3, #434343);
-  --edge: light-dark(rgba(0, 0, 0, 0.09), rgba(255, 255, 255, 0.05));
+  --bg: light-dark(#fff, #222326);
+  --raise: light-dark(#f6f6f8, #2b2c30);
+  --fill: light-dark(#efeff2, #34363b);
+  --ink: light-dark(#1a1b1e, #eae8e4);
+  --sub: light-dark(#5f626a, #a6a7ad);
+  --line: light-dark(#e4e5e9, #3c3e45);
+  --edge: light-dark(rgba(16, 23, 38, 0.08), rgba(255, 255, 255, 0.07));
   --focus: light-dark(#3a5288, #93b4de);
-  --btn: light-dark(#17203a, #e8e6e3);
-  --btn-text: light-dark(#fff, #232323);
+  --btn: light-dark(#141c2f, #eae8e4);
+  --btn-text: light-dark(#fff, #1a1b1e);
   --danger: light-dark(#c4151c, #f09a92);
-  --mark: light-dark(#ffe27a, #6b5416);
+  --mark: light-dark(#f8df8c, #6b5416);
 
-  /* 天光：夜、三段晨昏、日出日落那条线、白天、点亮的灯 */
-  --n0: light-dark(#17203a, #1a1f2b);
-  --n1: light-dark(#24335c, #1f293c);
-  --n2: light-dark(#3a5288, #26364f);
-  --n3: light-dark(#7f9ac4, #2f4564);
-  --day: light-dark(#ffe08a, #436189);
-  --rim: light-dark(#ffe08a, #ffd65c);
-  --onday: light-dark(#17203a, #f1f4f9);
-  --lit: light-dark(#ffb31f, #ffd65c);
-  --lamp: #ffd65c;
-  --dim: light-dark(#c3c3ca, #6a6a6a);
+  /* 天光：更克制的真实大气光学色板（去高饱和卡通黄） */
+  --n0: light-dark(#0f1626, #111520);
+  --n1: light-dark(#18243d, #171f30);
+  --n2: light-dark(#293e66, #21304a);
+  --n3: light-dark(#5c7ca6, #304769);
+  --day: light-dark(#efe3cc, #3d5678);
+  --day-zenith: light-dark(#f8f2e6, #4c698f);
+  --rim: light-dark(#d98b4e, #e4b45c);
+  --onday: light-dark(#141c2f, #f1f4f9);
+  --lit: light-dark(#d17d24, #f0c05a);
+  --lamp: #f2be5c;
+  --dim: light-dark(#c3c5cc, #666970);
 
   /* 分类：夜蓝、晚霞橙、湖绿、灯黄、霞粉、草绿 */
   --c0: light-dark(#33508f, #5f8bd8);
@@ -52,7 +54,6 @@
   /* 数值写不进 light-dark()，深色另给：标题字重、玻璃底下的亮度与饱和、照片亮度 */
   --heading-weight: 700;
   --glass-bright: 1;
-  --glass-bright-clear: 1;
   --glass-sat: 180%;
   --photo-bright: 1;
 }
@@ -64,10 +65,45 @@
 :root[data-theme='dark'] {
   color-scheme: dark;
   --heading-weight: 620;
-  --glass-bright: 0.42;
-  --glass-bright-clear: 0.7;
+  --glass-bright: 0.5;
   --glass-sat: 150%;
   --photo-bright: 0.84;
+}
+
+/* 圆形光晕扩散切主题：关闭默认交叉淡入，仅由 clip-path 驱动 */
+html.theme-transitioning::view-transition-old(root),
+html.theme-transitioning::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html.theme-transitioning::view-transition-new(root) {
+  z-index: 9999;
+}
+
+/* 光晕扫到哪里，哪里就已经是换好的颜色，不要再慢慢过渡一遍 */
+html.theme-transitioning body,
+html.theme-transitioning .liquid-glass {
+  transition: none;
+}
+
+/* 功能页克制的顶部微光氛围层，消除纯白表单毛坯感 */
+.page-top {
+  position: relative;
+}
+
+.page-top::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto;
+  height: 300px;
+  pointer-events: none;
+  z-index: -1;
+  background: radial-gradient(
+    ellipse 62% 100% at 50% -20%,
+    light-dark(rgba(217, 139, 78, 0.08), rgba(92, 124, 166, 0.14)),
+    transparent 74%
+  );
 }
 
 /* ===================== 外壳 ===================== */
@@ -93,10 +129,11 @@
 }
 
 .page-title {
+  font-family: var(--font-serif);
   font-size: clamp(32px, 4.2vw, 44px);
   line-height: 1.15;
   letter-spacing: -0.015em;
-  font-weight: var(--heading-weight);
+  font-weight: 700;
 }
 
 .num {
@@ -237,5 +274,11 @@
 @media (forced-colors: active) {
   .lamp-dot.is-on {
     border: 2px solid;
+  }
+}
+
+@media (max-width: 600px) {
+  .hide-on-phone {
+    display: none;
   }
 }

@@ -17,9 +17,10 @@
 
 .markdown-body h1,
 .markdown-body h2 {
-  margin-top: 1.9em;
+  margin-top: 2em;
+  font-family: var(--font-serif);
   font-size: 26px;
-  font-weight: calc(var(--heading-weight) - 20);
+  font-weight: 700;
   line-height: 1.35;
   letter-spacing: -0.005em;
 }
@@ -86,11 +87,13 @@
 
 .markdown-body blockquote {
   margin-inline: 0;
-  padding: 16px 20px;
-  border-radius: 16px;
+  padding: 16px 22px;
+  border-left: 2.5px solid var(--lit);
+  border-radius: 4px 16px 16px 4px;
   background: var(--raise);
-  font-size: 16px;
-  line-height: 1.75;
+  font-family: var(--font-serif);
+  font-size: 16.5px;
+  line-height: 1.85;
 }
 
 .markdown-body blockquote > * + * {
@@ -131,9 +134,10 @@
   white-space: nowrap;
 }
 
-/* ===================== 代码块 ===================== */
+/* ===================== 代码块（莫兰迪低饱和双主题语法高亮，均满足 WCAG AA） ===================== */
 .md-code-block {
   overflow: hidden;
+  border: 0.5px solid var(--edge);
   border-radius: 16px;
   background: var(--raise);
 }
@@ -142,33 +146,89 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 6px 8px 0 20px;
+  padding: 6px 8px 6px 18px;
+  border-bottom: 0.5px solid var(--edge);
 }
 
 .md-code-lang {
-  font-size: 13px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   color: var(--sub);
 }
 
 .md-code-copy-btn.ant-btn {
-  height: 34px;
+  height: 30px;
   padding: 0 12px;
   border-radius: 99px;
-  font-size: 14px;
+  font-size: 13px;
   color: var(--ink);
 }
 
 .md-code-pre {
   margin: 0;
-  padding: 4px 20px 18px;
+  padding: 12px 18px 16px;
   overflow-x: auto;
 }
 
 .md-code-pre code {
+  display: block;
   font-family: var(--font-mono);
-  font-size: 14px;
-  line-height: 1.7;
+  font-size: 13.5px;
+  line-height: 1.75;
   overflow-wrap: normal;
+}
+
+.md-code-line {
+  display: grid;
+  grid-template-columns: 2.2em minmax(0, 1fr);
+  gap: 14px;
+}
+
+.md-code-ln {
+  text-align: right;
+  color: var(--sub);
+  user-select: none;
+}
+
+.md-code-src {
+  white-space: pre;
+}
+
+/* 莫兰迪语法色阶（实测亮底 #f6f6f8 与暗底 #2b2c30 对比度均 ≥ 4.7:1） */
+.tok-keyword {
+  color: light-dark(#24478f, #8eb2f0);
+  font-weight: 550;
+}
+
+.tok-string {
+  color: light-dark(#146b53, #74c9ad);
+}
+
+.tok-comment {
+  color: light-dark(#5f626a, #9ca0aa);
+  font-style: italic;
+}
+
+.tok-fn {
+  color: light-dark(#8c4314, #eab07a);
+}
+
+.tok-tag {
+  color: light-dark(#9a2b3d, #eb98a4);
+}
+
+.tok-attr {
+  color: light-dark(#5a3d8a, #bfa3f0);
+}
+
+.tok-number {
+  color: light-dark(#874f08, #e6be72);
+}
+
+.tok-type {
+  color: light-dark(#155d7a, #7fc2de);
 }
 
 /* ===================== 表格 ===================== */

@@ -33,7 +33,10 @@ import { useAuth } from '../../context/AuthContext';
 import { useBlog } from '../../context/BlogContext';
 import { Lamp } from '../../components/Brand';
 import { AVATAR_PRESETS, FALLBACK_AVATAR } from '../../utils/avatar';
+import { downloadDataUrl, renderQuoteCard } from '../../utils/quoteCard';
+import { playClick } from '../../utils/sound';
 import { shortName } from '../../utils/time';
+import { useTheme } from '../../context/ThemeContext';
 import './index.css';
 
 const { Title, Paragraph, Text } = Typography;
@@ -55,7 +58,8 @@ export default function About() {
   const navigate = useNavigate();
   const { message } = AntdApp.useApp();
   const { currentUser, isAdmin, updateProfile, canManagePost, resetUsers } = useAuth();
-  const { posts, readPostIds, deletePost, syncAuthorName, resetPosts } = useBlog();
+  const { isDark } = useTheme();
+  const { posts, readPostIds, highlights, removeHighlight, deletePost, syncAuthorName, resetPosts } = useBlog();
 
   const [activeTab, setActiveTab] = useState('profile');
   const [editing, setEditing] = useState(false);
@@ -504,6 +508,57 @@ export default function About() {
                       )}
                     </div>
                   ),
+                },
+                {
+                  key: 'highlights',
+                  label: `我的摘录 ${highlights.length}`,
+                  children:
+                    highlights.length > 0 ? (
+                      <div className="about-highlights-list">
+                        {highlights.map((hl) => (
+                          <article key={hl.id} className="about-highlight-card">
+                            <blockquote>“{hl.text}”</blockquote>
+                            <div className="about-highlight-foot">
+                              <Link to={`/post/${hl.postId}`} className="text-link">
+                                《{hl.postTitle}》
+                              </Link>
+                              <Space size={8}>
+                                <Button
+                                  size="small"
+                                  onClick={() => {
+                                    playClick();
+                                    const url = renderQuoteCard({
+                                      quote: hl.text,
+                                      title: hl.postTitle,
+                                      author: hl.author,
+                                      date: hl.date,
+                                      dark: isDark,
+                                    });
+                                    downloadDataUrl(url, `拾光书摘-${(hl.postTitle || 'note').slice(0, 16)}.png`);
+                                    message.success('书摘卡 PNG 已保存');
+                                  }}
+                                >
+                                  保存书摘卡
+                                </Button>
+                                <Button
+                                  size="small"
+                                  danger
+                                  type="text"
+                                  onClick={() => {
+                                    removeHighlight(hl.id);
+                                    message.info('已移除这条摘录');
+                                  }}
+                                >
+                                  移除
+                                </Button>
+                              </Space>
+                            </div>
+                          </article>
+                        ))}
+                      </div>
+                    ) : (
+                      <Empty description="在文章正文里用鼠标划选任意句子，即可收藏摘录或生成高清书摘卡。" />
+                    ),
                 },
                 {
                   key: 'permissions',

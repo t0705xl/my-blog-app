@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { Button } from 'antd';
 import { createHeadingIds } from '../../utils/highlight';
+import { playClick } from '../../utils/sound';
+import { tokenizeCode } from '../../utils/syntaxHighlight';
 import './index.css';
 
 /** 取出 Markdown 语法树节点里的纯文本 */
@@ -22,16 +24,18 @@ function remarkHeadingIds() {
   };
 }
 
-/** 定制代码块渲染器：展示语言标识并提供一键复制反馈 */
+/** 定制代码块渲染器：自研零依赖莫兰迪语法高亮、精准行号与一键复制反馈 */
 function CodeBlock({ className, children }) {
   const [copied, setCopied] = useState(false);
   const match = /language-([\w-]+)/.exec(className || '');
   const lang = match ? match[1] : 'code';
   const codeText = String(children).replace(/\n$/, '');
+  const lines = useMemo(() => tokenizeCode(codeText, lang), [codeText, lang]);
 
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(codeText);
+      playClick();
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
@@ -48,7 +52,28 @@ function CodeBlock({ className, children }) {
         </Button>
       </div>
       <pre className="md-code-pre">
-        <code className={className}>{codeText}</code>
+        <code className={className}>
+          {lines.map((tokens, lineIdx) => (
+            <span key={lineIdx} className="md-code-line">
+              <span className="md-code-ln num" aria-hidden="true">
+                {lineIdx + 1}
+              </span>
+              <span className="md-code-src">
+                {tokens.length === 0
+                  ? '\n'
+                  : tokens.map((tok, tokIdx) =>
+                      tok.type === 'plain' ? (
+                        tok.text
+                      ) : (
+                        <span key={tokIdx} className={`tok-${tok.type}`}>
+                          {tok.text}
+                        </span>
+                      )
+                    )}
+              </span>
+            </span>
+          ))}
+        </code>
       </pre>
     </div>
   );

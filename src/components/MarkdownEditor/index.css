@@ -1,9 +1,78 @@
 /* 编辑器外壳。overflow: clip 保留圆角，同时不阻断工具栏吸顶（hidden 会让 sticky 失效） */
 .md-editor-shell {
+  position: relative;
   overflow: clip;
   border-radius: 20px;
   background: var(--bg);
   box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.md-editor-shell.is-drag-over {
+  box-shadow: inset 0 0 0 2px var(--lit);
+}
+
+.md-drop-hint {
+  position: absolute;
+  inset: 72px 16px 52px;
+  z-index: 12;
+  display: grid;
+  place-items: center;
+  border: 1.5px dashed var(--lit);
+  border-radius: 16px;
+  background: light-dark(rgba(255, 255, 255, 0.88), rgba(34, 35, 38, 0.9));
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 600;
+  pointer-events: none;
+  backdrop-filter: blur(8px);
+}
+
+/* 专注禅模式（对标 iA Writer：隐去表单杂项，沉浸纸面写作） */
+.md-editor-shell.is-zen {
+  position: fixed;
+  inset: 0;
+  z-index: 180;
+  display: flex;
+  flex-direction: column;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.md-editor-shell.is-zen .md-editor-toolbar.liquid-glass {
+  top: 12px;
+  max-width: 1120px;
+  width: calc(100% - 24px);
+  margin: 12px auto 0;
+}
+
+.md-editor-shell.is-zen .md-editor-body {
+  flex: 1;
+  min-height: 0;
+  max-width: 1160px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.md-editor-shell.is-zen .md-input-pane,
+.md-editor-shell.is-zen .md-preview-pane {
+  height: 100%;
+  max-height: none;
+  overflow-y: auto;
+}
+
+.md-editor-shell.is-zen .md-textarea.ant-input {
+  height: 100% !important;
+  min-height: 100%;
+}
+
+.md-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.md-zen-btn.ant-btn {
+  color: var(--ink);
 }
 
 .md-editor-shell:focus-within {
@@ -12,8 +81,6 @@
 
 /* 液态玻璃工具栏：吸顶在导航下方，底下滚过的正文会被折射、模糊 */
 .md-editor-toolbar.liquid-glass {
-  --glass-tint: light-dark(rgba(246, 246, 248, 0.84), rgba(62, 62, 62, 0.88));
-
   position: sticky;
   top: 74px;
   z-index: 5;

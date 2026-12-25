@@ -75,6 +75,25 @@ export default function HeroCarousel({ posts, onOpen }) {
     else previous();
   };
 
+  // 克制的指针微视差（±7px），零 React 重渲染，减少动效模式自动跳过
+  const handleParallax = (e) => {
+    if (e.pointerType === 'touch' || window.matchMedia(calmQuery).matches) return;
+    const el = heroRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+    const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+    el.style.setProperty('--px', `${(-nx * 7).toFixed(1)}px`);
+    el.style.setProperty('--py', `${(-ny * 5).toFixed(1)}px`);
+  };
+
+  const resetParallax = () => {
+    const el = heroRef.current;
+    if (!el) return;
+    el.style.setProperty('--px', '0px');
+    el.style.setProperty('--py', '0px');
+  };
+
   return (
     <section
       ref={heroRef}
@@ -83,6 +102,8 @@ export default function HeroCarousel({ posts, onOpen }) {
       aria-label="读的人最多的文章"
       data-melt=""
       onKeyDown={handleKeyDown}
+      onPointerMove={handleParallax}
+      onPointerLeave={resetParallax}
     >
       <div className="hero-stage" ref={stageRef}>
         {posts.map((post, i) => (
@@ -116,12 +137,14 @@ export default function HeroCarousel({ posts, onOpen }) {
             >
               <Numerals value={i + 1} height={14} />
               {i === active && playing && (
-                <i
-                  key={active}
-                  className="hero-timer"
-                  style={{ animationPlayState: running ? 'running' : 'paused' }}
-                  onAnimationEnd={next}
-                />
+                <span className="hero-timer-track" aria-hidden="true">
+                  <i
+                    key={active}
+                    className="hero-timer"
+                    style={{ animationPlayState: running ? 'running' : 'paused' }}
+                    onAnimationEnd={next}
+                  />
+                </span>
               )}
             </button>
           ))}

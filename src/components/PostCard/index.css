@@ -1,4 +1,5 @@
 .post-card.ant-card {
+  position: relative;
   border-top: 0.5px solid var(--line);
   border-radius: 0;
   background: none;
@@ -11,8 +12,12 @@
   grid-template-columns: 48px minmax(0, 1fr) 186px;
   align-items: center;
   gap: 26px;
-  padding: 24px 0;
-  transition: transform 0.1s ease-out;
+  padding: 26px 0;
+  border-radius: 18px;
+  transition:
+    transform 0.14s ease-out,
+    background-color 0.28s var(--ease),
+    box-shadow 0.28s var(--ease);
 }
 
 .post-card.ant-card > .ant-card-body::before,
@@ -20,17 +25,96 @@
   display: none;
 }
 
-.post-card:active > .ant-card-body {
-  transform: scale(0.985);
+/* 桌面端：卡片外扩 16px 形成轻柔浮层衬底，不挤压排版网格 */
+@media (hover: hover) and (min-width: 861px) {
+  .post-card.ant-card > .ant-card-body {
+    margin-inline: -16px;
+    padding: 24px 16px;
+  }
+
+  .post-card:hover > .ant-card-body {
+    background: var(--raise);
+    box-shadow: inset 0 0 0 0.5px var(--edge);
+  }
+
+  .post-card:hover .cover {
+    box-shadow:
+      inset 0 0 0 0.5px var(--edge),
+      0 10px 24px rgba(15, 22, 38, 0.12);
+  }
+
+  .post-card:hover .cover > * {
+    transform: scale(1.04);
+  }
+
+  .post-card:hover .post-card-title a::after {
+    opacity: 0.78;
+    transform: translate(2px, -2px);
+  }
 }
 
-.post-card .cover > * {
-  transition: transform 0.5s var(--ease);
+.post-card:active > .ant-card-body {
+  transform: scale(0.99);
+}
+
+.post-card .cover {
+  position: relative;
+  transition: box-shadow 0.35s var(--ease);
+}
+
+/* 极克制的铜版纸封面斜向微光掠过（无霓虹、无 3D 廉价旋转） */
+.post-card .cover::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 34%,
+    rgba(255, 255, 255, 0.22) 50%,
+    transparent 66%
+  );
+  transform: translateX(-130%);
+  transition: transform 0.72s var(--ease);
 }
 
 @media (hover: hover) {
-  .post-card:hover .cover > * {
-    transform: scale(1.025);
+  .post-card:hover .cover::after {
+    transform: translateX(130%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .post-card .cover::after {
+    display: none;
+  }
+}
+
+.post-card .cover > * {
+  transition: transform 0.55s var(--ease);
+}
+
+/* 编辑精选首条：更从容的呼吸感与大封面，打破列表机械重复 */
+.post-card.is-featured.ant-card {
+  border-top: 0;
+}
+
+@media (min-width: 861px) {
+  .post-card.is-featured.ant-card > .ant-card-body {
+    grid-template-columns: 48px minmax(0, 1fr) 232px;
+    padding: 28px 24px;
+    background: color-mix(in srgb, var(--raise) 65%, transparent);
+    box-shadow: inset 0 0 0 0.5px var(--edge);
+    margin-bottom: 10px;
+  }
+
+  .post-card.is-featured .post-card-title {
+    font-size: 22px;
+    line-height: 1.38;
+  }
+
+  .post-card.is-featured .post-card-summary {
+    -webkit-line-clamp: 3;
   }
 }
 
@@ -76,7 +160,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 2px 12px;
-  font-size: 14px;
+  font-size: 13.5px;
   color: var(--sub);
 }
 
@@ -105,10 +189,12 @@
 }
 
 .post-card-title {
-  margin: 5px 0 6px;
-  font-size: 19px;
-  font-weight: calc(var(--heading-weight) - 50);
-  line-height: 1.45;
+  margin: 6px 0 7px;
+  font-family: var(--font-serif);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.42;
+  letter-spacing: -0.005em;
   text-wrap: pretty;
 }
 
@@ -116,11 +202,24 @@
   text-decoration: none;
 }
 
+.post-card-title a::after {
+  content: '↗';
+  display: inline-block;
+  margin-left: 6px;
+  font-family: var(--font-sans);
+  font-size: 0.78em;
+  font-weight: 500;
+  color: var(--lit);
+  opacity: 0;
+  transform: translate(-3px, 2px);
+  transition: opacity 0.25s var(--ease), transform 0.25s var(--ease);
+}
+
 .post-card-summary {
   display: -webkit-box;
   overflow: hidden;
-  font-size: 15px;
-  line-height: 1.7;
+  font-size: 14.5px;
+  line-height: 1.72;
   color: var(--sub);
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
@@ -129,14 +228,18 @@
 
 .post-content-hit {
   margin-top: 8px;
-  font-size: 14px;
+  padding: 6px 10px;
+  border-left: 2px solid var(--lit);
+  border-radius: 0 8px 8px 0;
+  background: color-mix(in srgb, var(--fill) 65%, transparent);
+  font-size: 13.5px;
   line-height: 1.6;
   color: var(--sub);
   overflow-wrap: anywhere;
 }
 
 .post-card-foot {
-  margin-top: 10px;
+  margin-top: 11px;
 }
 
 .post-card-tags {
@@ -150,27 +253,35 @@
 }
 
 .post-card-tag + .post-card-tag::before {
-  content: '、';
+  content: '·';
   display: inline-block;
+  margin-inline: 5px;
+  opacity: 0.55;
 }
 
 @media (max-width: 1120px) {
-  .post-card.ant-card > .ant-card-body {
+  .post-card.ant-card > .ant-card-body,
+  .post-card.is-featured.ant-card > .ant-card-body {
     grid-template-columns: 44px minmax(0, 1fr) 150px;
     gap: 20px;
   }
 }
 
 @media (max-width: 600px) {
-  .post-card.ant-card > .ant-card-body {
-    grid-template-columns: minmax(0, 1fr) 104px;
-    align-items: start;
-    gap: 16px;
+  .post-card.ant-card > .ant-card-body,
+  .post-card.is-featured.ant-card > .ant-card-body {
+    grid-template-columns: minmax(0, 1fr) 118px;
+    align-items: center;
+    gap: 14px;
     padding: 20px 0;
   }
 
   .post-card-date,
   .post-card-summary {
+    display: none;
+  }
+
+  .post-card-title a::after {
     display: none;
   }
 
@@ -182,9 +293,9 @@
   }
 
   .post-card .cover {
-    margin-top: 4px;
-    aspect-ratio: 1;
-    border-radius: 14px;
+    margin-top: 0;
+    aspect-ratio: 3 / 2;
+    border-radius: 12px;
   }
 
   .post-card-title {

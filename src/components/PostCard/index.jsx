@@ -13,7 +13,16 @@ import './index.css';
  * 文章卡片（Ant Design Card）：左边日期，中间文字，右边封面，细线分隔
  * 支持搜索关键词高亮、正文命中上下文、分类与标签快速筛选；点开时封面会移动到文章页头
  */
-export default function PostCard({ post, searchQuery = '', index = 0, read = false, onTagClick, onCategoryClick }) {
+export default function PostCard({
+  post,
+  searchQuery = '',
+  highlight = searchQuery,
+  index = 0,
+  read = false,
+  featured = false,
+  onTagClick,
+  onCategoryClick,
+}) {
   const coverRef = useRef(null);
   const openPost = useOpenPost();
   const date = dateParts(post.date);
@@ -36,7 +45,13 @@ export default function PostCard({ post, searchQuery = '', index = 0, read = fal
   };
 
   return (
-    <Card className="post-card stagger-item" style={{ '--stagger-index': index }} variant="borderless" onClick={open}>
+    <Card
+      className={`post-card stagger-item ${featured ? 'is-featured' : ''}`}
+      data-post-id={post.id}
+      style={{ '--stagger-index': index }}
+      variant="borderless"
+      onClick={open}
+    >
       <div className="post-card-date" aria-hidden="true">
         {date && (
           <>
@@ -69,24 +84,24 @@ export default function PostCard({ post, searchQuery = '', index = 0, read = fal
 
         <h3 className="post-card-title">
           <Link to={`/post/${post.id}`} onClick={handleTitleClick}>
-            <BreakText text={post.title} query={searchQuery} />
+            <BreakText text={post.title} query={highlight} />
           </Link>
         </h3>
 
-        <p className="post-card-summary">{highlightText(post.summary, searchQuery)}</p>
+        <p className="post-card-summary">{highlightText(post.summary, highlight)}</p>
 
         {snippet && (
-          <p className="post-content-hit">正文里提到：{highlightText(snippet, searchQuery)}</p>
+          <p className="post-content-hit">正文里提到：{highlightText(snippet, highlight)}</p>
         )}
 
         <div className="post-card-foot num">
-          <span>{highlightText(shortName(post.author), searchQuery)}</span>
+          <span>{highlightText(shortName(post.author), highlight)}</span>
           <span>{(post.views || 0).toLocaleString('en-US')} 次阅读</span>
           <span>{post.likes || 0} 个赞</span>
           <span className="post-card-tags">
             {(post.tags || []).map((tag) => (
               <button key={tag} type="button" className="post-card-tag" onClick={filterBy(onTagClick, tag)}>
-                {highlightText(tag, searchQuery)}
+                {highlightText(tag, highlight)}
               </button>
             ))}
           </span>

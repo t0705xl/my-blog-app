@@ -63,22 +63,40 @@
   width: 40px;
 }
 
-/* 当前数字下面的细线：走满就换下一张 */
-.hero-timer {
+/* 当前数字下面的细进度条：带淡雅底轨，消除 0s 起步时的孤立小黑点 */
+.hero-timer-track {
   position: absolute;
-  left: 14px;
-  right: 14px;
+  left: 13px;
+  right: 13px;
   bottom: 6px;
   height: 2px;
   border-radius: 2px;
+  background: color-mix(in srgb, currentColor 22%, transparent);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.hero-timer {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
   background: currentColor;
   transform-origin: left;
   animation: hero-timer 6s linear both;
 }
 
 @keyframes hero-timer {
-  from {
+  0% {
     transform: scaleX(0);
+    opacity: 0;
+  }
+  4% {
+    opacity: 1;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 1;
   }
 }
 
@@ -97,7 +115,7 @@
     width: 34px;
   }
 
-  .hero-timer {
+  .hero-timer-track {
     left: 11px;
     right: 11px;
     bottom: 5px;
