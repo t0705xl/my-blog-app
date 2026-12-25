@@ -1,0 +1,1 @@
+function e(e){setTimeout(()=>{e.canvas.isConnected||e.getExtension(`WEBGL_lose_context`)?.loseContext()})}export{e as t};
