@@ -205,18 +205,6 @@ export default function HangingLamp() {
       letGo = setTimeout(release, 4000);
     };
 
-    // 指针从灯上扫过去，会带得它晃一下
-    let passing = null;
-    const pass = (e) => {
-      if (e.pointerType !== 'mouse' || hold) return;
-      const now = performance.now();
-      if (passing && now - passing.t < 60 && now > passing.t) {
-        const k = 1000 / (now - passing.t);
-        stageRef.current.brush((e.clientX - passing.x) * k * 0.4, (e.clientY - passing.y) * k * 0.4);
-      }
-      passing = { x: e.clientX, y: e.clientY, t: now };
-    };
-
     const grabBulb = down('bulb');
     const grabChain = down('chain');
     // 换主题的光晕扩散时，整页是一张快照，浏览器只会说按在了 html 上：自己量一下是不是按在灯上，
@@ -240,7 +228,6 @@ export default function HangingLamp() {
       el.addEventListener('pointercancel', up);
     });
     window.addEventListener('pointerdown', grabThrough);
-    body.addEventListener('pointermove', pass);
     body.addEventListener('click', click);
     body.addEventListener('keydown', key);
     body.addEventListener('blur', release);
@@ -253,7 +240,6 @@ export default function HangingLamp() {
         el.removeEventListener('pointercancel', up);
       });
       window.removeEventListener('pointerdown', grabThrough);
-      body.removeEventListener('pointermove', pass);
       body.removeEventListener('click', click);
       body.removeEventListener('keydown', key);
       body.removeEventListener('blur', release);

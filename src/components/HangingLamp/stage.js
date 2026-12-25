@@ -318,13 +318,6 @@ export function createStage({ parts, calm, onSwitch, onCarry }) {
       wake();
     },
 
-    /** 指针从灯旁边扫过去，带它一下 */
-    brush(vx, vy) {
-      if (calm() || lamp.hand) return;
-      lamp.kick(clamp(vx * 0.35, -240, 240), clamp(vy * 0.2, -120, 120));
-      wake();
-    },
-
     // 小灯底下就是正文，纸条不能一直挡着：过一会儿自己卷上去，下次打开再说
     hangSlip: () => slip.hang(pullEnd(), lamp.size === SMALL ? 7 : 0),
     furlSlip: slip.furl,

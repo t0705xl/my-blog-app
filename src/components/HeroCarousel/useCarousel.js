@@ -131,14 +131,13 @@ export function useCarousel({ count, onFrame }) {
     };
   }, [draw]);
 
-  // 按住封面左右拖；触控板横滑也算
+  // 按住封面左右拖（仅点击按下后交互，避免悬停/误触滚轮触发）
   useEffect(() => {
     const stage = stageRef.current;
     if (!stage || count < 2) return undefined;
     let start = null;
     let moved = false;
     let trail = [];
-    let wheelTimer = 0;
 
     const release = (speed) => {
       setDragging(false);
@@ -184,34 +183,16 @@ export function useCarousel({ count, onFrame }) {
       start = null;
       moved = false;
     };
-    const wheel = (e) => {
-      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) || !e.deltaX) return;
-      e.preventDefault();
-      const m = motion.current;
-      if (!wheelTimer) start = { origin: Math.round(m.x) };
-      const x = m.x + e.deltaX / stage.clientWidth;
-      hold(Math.max(start.origin - 1, Math.min(start.origin + 1, x)));
-      clearTimeout(wheelTimer);
-      wheelTimer = setTimeout(() => {
-        wheelTimer = 0;
-        const lean = m.x - start.origin;
-        travel(start.origin + (Math.abs(lean) > 0.18 ? Math.sign(lean) : 0));
-        start = null;
-      }, 90);
-    };
 
     stage.addEventListener('pointerdown', down);
     stage.addEventListener('pointermove', move);
     stage.addEventListener('pointerup', up);
     stage.addEventListener('pointercancel', up);
-    stage.addEventListener('wheel', wheel, { passive: false });
     return () => {
-      clearTimeout(wheelTimer);
       stage.removeEventListener('pointerdown', down);
       stage.removeEventListener('pointermove', move);
       stage.removeEventListener('pointerup', up);
       stage.removeEventListener('pointercancel', up);
-      stage.removeEventListener('wheel', wheel);
     };
   }, [count, hold, travel]);
 

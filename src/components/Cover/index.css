@@ -80,16 +80,13 @@
   mask-clip: no-clip;
 }
 
-/* 宽度跟着封面高度走，图不会被上下裁掉，里面的字始终落在顶栏下面；支持轻微指针视差 */
+/* 宽度跟着封面高度走，图不会被上下裁掉，里面的字始终落在顶栏下面 */
 .slide-art {
   position: absolute;
   inset: 0 0 0 auto;
   height: 100%;
   max-width: 53%;
   aspect-ratio: 1.9;
-  transform: translate3d(var(--px, 0px), var(--py, 0px), 0) scale(1.03);
-  transition: transform 0.65s var(--ease);
-  will-change: transform;
 }
 
 .slide-art > svg {
