@@ -1,4 +1,4 @@
-import{r as e}from"./rolldown-runtime-BLXQ4ufn.js";import{m as t,t as n}from"./vendor-react-_UR2qeS6.js";import{i as r,s as i}from"./sun-CdV-ExAo.js";import{g as a,h as o,m as s,p as c,y as l}from"./index-BBXNmR_B.js";import{t as u}from"./webgl-DbnMKF4q.js";var d=e(t(),1),f=.42,p=.08,m=Math.PI*2,h=.001,g=`
+import{r as e}from"./rolldown-runtime-BLXQ4ufn.js";import{m as t,t as n}from"./vendor-react-_UR2qeS6.js";import{i as r,s as i}from"./sun-CdV-ExAo.js";import{g as a,h as o,m as s,p as c,y as l}from"./index-DC9ZQPTq.js";import{t as u}from"./webgl-DbnMKF4q.js";var d=e(t(),1),f=.42,p=.08,m=Math.PI*2,h=.001,g=`
 const float TAU = 6.283185307;
 const float TUBE = ${f.toFixed(3)};
 uniform vec2 uCurl; // x: 24 小时卷成筒，y: 365 天卷成环
